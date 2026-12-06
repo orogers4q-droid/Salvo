@@ -197,7 +197,7 @@
     const when = state === "soon" ? `Opens ${dayStr(CONTEST.opens)}` : state === "open" ? `Open now · entries close ${dayStr(CONTEST.closes)}` : `Closed · winners announced ${dayStr(CONTEST.results)}`;
     return `<section class="band"><div class="wrap narrow">${H1(CONTEST.name)}<p class="kicker">${esc(when)}</p>
     <p class="lede">Write a short story of military sci-fi or military fantasy: a last stand, a boarding action, a siege, a war of magic. Up to ${CONTEST.maxWords.toLocaleString()} words. The best three win cash, and every entry gets read.</p>
-    <div class="panel"><h2>Prizes</h2><ul>${CONTEST.prizes.map((p, i) => `<li><b>${["First", "Second", "Third"][i] || "Prize"}:</b> ${esc(p)} and a spot on Salvo's home page</li>`).join("")}<li>With the winners' permission, the top stories go into a free Salvo anthology.</li></ul></div>
+    <div class="panel"><h2>Prizes</h2><ul>${CONTEST.prizes.map((p, i) => `<li><b>${["First", "Second", "Third"][i] || "Prize"}:</b> ${esc(p)} and a spot on Salvo's home page</li>`).join("")}<li><b>Winning stories are published on Salvo</b> and featured on the home page.</li><li>With the winners' permission, the top stories also go into a free Salvo anthology.</li></ul></div>
     <div class="panel"><h2>Rules</h2><ul>
       <li>One original, complete story per author, written by you. No AI-generated text.</li>
       <li>Military sci-fi or military fantasy, up to ${CONTEST.maxWords.toLocaleString()} words, posted on Salvo between ${dayStr(CONTEST.opens)} and ${dayStr(CONTEST.closes)}. It can be posted elsewhere too.</li>

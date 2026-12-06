@@ -365,7 +365,7 @@
         return res.error ? {} : Object.fromEntries(res.data.map((r) => [r.story_id, { n: r.chapter_n, at: +new Date(r.updated_at) }]));
       },
       async featuredId() { const { data, error } = await sb.rpc("featured_story"); return error ? null : data || null; },
-      async setFeatured(id) { need(); ok(await sb.from("site_settings").upsert({ key: "featured_story", value: id || null, updated_at: new Date().toISOString() })); },
+      async setFeatured(id) { need(); ok(await sb.from("site_settings").upsert({ key: "featured_story", value: id || null })); },
       // Public-domain classics: the owner marks a story as a classic and names its original author.
       // Kept in site_settings (owner-only writes, everyone reads), so no database change is needed.
       async classics() {
@@ -377,7 +377,8 @@
         need();
         const map = await this.classics();
         if (credit) map[id] = credit; else delete map[id];
-        ok(await sb.from("site_settings").upsert({ key: "classics", value: JSON.stringify(map), updated_at: new Date().toISOString() }));
+        // No updated_at here: the column has a default, and the live table's schema cache didn't list it.
+        ok(await sb.from("site_settings").upsert({ key: "classics", value: JSON.stringify(map) }));
       },
       // Contest entries are a tag on the author's own story, so authors can enter and withdraw themselves.
       async setContestEntry(id, on) {
