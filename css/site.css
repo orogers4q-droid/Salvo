@@ -182,3 +182,12 @@ footer a{color:inherit}
 @media (max-width:600px){.imphead{grid-template-columns:auto minmax(0,1fr)}.imphead .meta{grid-column:1/-1}}
 .renum{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
 .renum p{margin:0;flex:1 1 300px}
+/* Classics shelf + contest */
+.pill.classic{background:#3a2f1c;color:#e9c46a;border:1px solid #6b5a33}
+.classicnote{margin:.5rem 0}
+.classics h2{margin-bottom:.25rem}
+.contestbar{padding-block:12px;background:linear-gradient(90deg,rgba(228,87,46,.18),rgba(228,87,46,.05))}
+.contestbar .wrap{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.contestbar p{margin:0;max-width:70ch}
+.rights{margin:.25rem 0 1rem}
+.lede{font-size:1.1rem;max-width:65ch}
