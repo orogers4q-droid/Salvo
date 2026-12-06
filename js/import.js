@@ -33,9 +33,20 @@
 
   // Pasted or .txt text: one block per paragraph (blank lines separate paragraphs). A single-line
   // paragraph that looks like a heading is also split off from text right under it.
+  // Project Gutenberg texts: keep only what's between the START and END markers
+  // (drops the license and Gutenberg branding, which must not be republished with the text).
+  function stripGutenberg(text) {
+    const t = String(text);
+    const start = t.search(/^\*\*\*\s*START OF (THE|THIS) PROJECT GUTENBERG EBOOK.*$/im);
+    const end = t.search(/^\*\*\*\s*END OF (THE|THIS) PROJECT GUTENBERG EBOOK.*$/im);
+    if (start < 0) return t;
+    const from = t.indexOf("\n", start) + 1;
+    return t.slice(from, end > from ? end : undefined);
+  }
+
   function textToBlocks(text) {
     const out = [];
-    for (const para of String(text).replace(/\r\n?/g, "\n").split(/\n\s*\n+/)) {
+    for (const para of stripGutenberg(text).replace(/\r\n?/g, "\n").split(/\n\s*\n+/)) {
       const p = clean(para);
       if (!p) continue;
       const lines = p.split("\n");
@@ -128,7 +139,7 @@
     return p;
   }
 
-  const api = { textToBlocks, htmlToBlocks, split, check, words, renumber, CHAPTER };
+  const api = { textToBlocks, htmlToBlocks, split, check, words, renumber, stripGutenberg, CHAPTER };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   // ---------------- The page ----------------

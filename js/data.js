@@ -1,6 +1,9 @@
 // One data layer, two backends: Supabase when config.js is filled in, demo (this browser) otherwise.
 // Every function returns a Promise so the pages don't care which one is running.
 (function () {
+  // The tag that marks a story as a contest entry (shared with app.js via window.SALVO_CONTEST_TAG).
+  const CONTEST_TAG = "Contest entry";
+  window.SALVO_CONTEST_TAG = CONTEST_TAG;
   const cfg = window.SALVO_CONFIG || {};
   const live = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
   const words = (t) => (t.trim().match(/\S+/g) || []).length;
@@ -92,6 +95,10 @@
       async myProgress() { return { ...(U.prog || {}) }; },
       async featuredId() { return U.featured || (U.mine.find((s) => s.chapters.length) || {}).id || null; },
       async setFeatured(id) { U.featured = id || null; save(); },
+      async classics() { return { ...(U.classics || {}) }; },
+      async setClassic(id, credit) { U.classics = U.classics || {}; if (credit) U.classics[id] = credit; else delete U.classics[id]; save(); },
+      async setContestEntry(id, on) { const s = U.mine.find((x) => x.id === id); if (!s) throw new Error("Only your own stories.");
+        s.tags = (s.tags || []).filter((t) => t !== CONTEST_TAG); if (on) s.tags.push(CONTEST_TAG); save(); },
       async sendSuggestion(body, contact, page) { U.sugg = U.sugg || []; U.sugg.unshift({ id: "g" + Date.now(), body, contact, page, from: U.me.pen || "You", status: "new", at: new Date().toISOString() }); save(); },
       async inbox() { return (U.sugg || []).map((x) => ({ ...x })); },
       async setSuggestion(id, status) { const x = (U.sugg || []).find((g) => g.id === id); if (x) { x.status = status; save(); } },
@@ -359,6 +366,28 @@
       },
       async featuredId() { const { data, error } = await sb.rpc("featured_story"); return error ? null : data || null; },
       async setFeatured(id) { need(); ok(await sb.from("site_settings").upsert({ key: "featured_story", value: id || null, updated_at: new Date().toISOString() })); },
+      // Public-domain classics: the owner marks a story as a classic and names its original author.
+      // Kept in site_settings (owner-only writes, everyone reads), so no database change is needed.
+      async classics() {
+        const { data, error } = await sb.from("site_settings").select("value").eq("key", "classics").maybeSingle();
+        if (error || !data || !data.value) return {};
+        try { return JSON.parse(data.value) || {}; } catch (e) { return {}; }
+      },
+      async setClassic(id, credit) {
+        need();
+        const map = await this.classics();
+        if (credit) map[id] = credit; else delete map[id];
+        ok(await sb.from("site_settings").upsert({ key: "classics", value: JSON.stringify(map), updated_at: new Date().toISOString() }));
+      },
+      // Contest entries are a tag on the author's own story, so authors can enter and withdraw themselves.
+      async setContestEntry(id, on) {
+        const u = need();
+        const cur = ok(await sb.from("stories").select("tags").eq("id", id).eq("author_id", u.id).maybeSingle());
+        if (!cur) throw new Error("Only your own stories can be entered.");
+        const tags = (cur.tags || []).filter((t) => t !== CONTEST_TAG);
+        if (on) tags.push(CONTEST_TAG);
+        ok(await sb.from("stories").update({ tags }).eq("id", id).eq("author_id", u.id));
+      },
       async sendSuggestion(body, contact, page) {
         const res = await sb.from("suggestions").insert({ user_id: me ? me.id : null, body, contact: contact || null, page: page || null });
         if (res.error) throw new Error(/suggestions/.test(res.error.message) && /exist|schema cache/.test(res.error.message) ? "The suggestion box isn't switched on yet. Please try again soon." : res.error.message);

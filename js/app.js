@@ -1,5 +1,24 @@
-// Salvo front end: hash routes (#home, #story-ID, #read-ID-N, #library, #write, #import, #import-ID, #signin, #adfree).
+// Salvo front end: hash routes (#home, #story-ID, #read-ID-N, #library, #write, #import, #import-ID, #contest, #signin, #adfree).
 (function () {
+  // --- Short-fiction contest. Edit the dates and prizes here; the contest page and banner follow. ---
+  const CONTEST = {
+    name: "Salvo Winter Short Fiction Contest",
+    opens: "2026-12-05", closes: "2027-01-31", results: "2027-02-14", // YYYY-MM-DD
+    maxWords: 7500,
+    prizes: ["$100", "$50", "$25"],
+  };
+  const CONTEST_TAG = window.SALVO_CONTEST_TAG || "Contest entry";
+  const dayStr = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+  const contestState = () => { const now = Date.now(); if (now < +new Date(CONTEST.opens + "T00:00:00")) return "soon"; if (now <= +new Date(CONTEST.closes + "T23:59:59")) return "open"; return "closed"; };
+
+  // Public-domain classics: the owner marks a story as a classic with the original author's name.
+  // Classics get their own shelf and stay out of the member lists, so new authors are never buried.
+  async function withClassics(list) {
+    const map = DB.classics ? await DB.classics().catch(() => ({})) : {};
+    list.forEach((st) => { if (st && map[st.id]) { st.classic = map[st.id]; st.author = map[st.id]; } });
+    return map;
+  }
+
   const TAGS = ["Military sci-fi", "Dark fantasy", "Space marines", "Naval", "Mech", "Drop troops", "LitRPG", "Fantasy war", "Alt history", "Hard sci-fi"];
   const PALS = [["#1d2a44", "#e4572e", "#9aa7b8"], ["#3a2a1c", "#d9a441", "#c9b79a"], ["#0f2b2e", "#5fb3a1", "#a8c3bd"], ["#2b2240", "#e46f9a", "#b7a8d1"], ["#33361e", "#c8d35a", "#c2c4a0"]];
   const DB = window.DB;
@@ -37,6 +56,8 @@
   const signInFirst = (what) => `<section class="band"><div class="wrap signin">${H1("Sign in to " + what)}<p>It's free. We'll email you a link, no password needed.</p><a class="btn" href="#signin">Sign in</a></div></section>`;
 
   const INTRO = `<section class="intro band"><div class="wrap"><p><b>Salvo is a home for serialized military fantasy and sci-fi novels.</b> Space marines, naval fleets, mechs, sieges and wars of magic, posted chapter by chapter. Read free, follow the stories you like, or publish your own.</p><div class="row"><a class="btn small" href="#write">Start writing</a></div></div></section>`;
+  const contestBanner = () => contestState() === "closed" ? "" : `<section class="band contestbar"><div class="wrap"><p><b>${esc(CONTEST.name)}:</b> military sci-fi and fantasy short stories up to ${CONTEST.maxWords.toLocaleString()} words. Prizes ${CONTEST.prizes.join(", ")}, plus the home-page spotlight. ${contestState() === "open" ? "Entries close " + dayStr(CONTEST.closes) + "." : "Opens " + dayStr(CONTEST.opens) + "."}</p><a class="btn small" href="#contest">Contest rules</a></div></section>`;
+  const classicCard = (st) => `<a class="item" href="#story-${st.id}">${cover(st)}<div><h3>${esc(st.title)}</h3><div class="meta">${esc(st.author)} · ${st.chapterCount} ch · <span class="pill classic">Classic</span></div>${tagHtml(st)}</div></a>`;
   const stars = (r, n) => (r == null ? "" : `<span class="stars" aria-label="Rated ${(+r).toFixed(1)} out of 5">★ ${(+r).toFixed(1)}${n != null ? ` <span class="meta">(${k(n)})</span>` : ""}</span>`);
   const LISTS = [
     ["latest", "Latest updates", (a, b) => b.lastAt - a.lastAt],
@@ -47,12 +68,15 @@
 
   async function home() {
     const disc = DB.discover ? await DB.discover().catch(() => null) : null;
-    const stories = disc || (await DB.listStories());
-    if (!stories.length) return INTRO + `<section class="hero band"><div class="wrap"><div><div class="kicker">Opening soon</div><h1>Military sci-fi and fantasy, one chapter at a time</h1><p>Be one of the first authors on Salvo.</p><a class="btn" href="#write">Post the first story</a></div></div></section>`;
+    const everything = disc || (await DB.listStories());
+    await withClassics(everything);
+    const classics = everything.filter((s) => s.classic && s.chapterCount > 0);
+    const stories = everything.filter((s) => !s.classic);
+    if (!stories.length && !classics.length) return INTRO + contestBanner() + `<section class="hero band"><div class="wrap"><div><div class="kicker">Opening soon</div><h1>Military sci-fi and fantasy, one chapter at a time</h1><p>Be one of the first authors on Salvo.</p><a class="btn" href="#write">Post the first story</a></div></div></section>`;
     const live = stories.filter((s) => s.chapterCount > 0);
-    const pool = live.length ? live : stories;
+    const pool = live.length ? live : stories.length ? stories : classics;
     const fid = DB.featuredId ? await DB.featuredId().catch(() => null) : null;
-    const f = stories.find((s) => s.id === fid) || [...pool].sort((a, b) => (b.trend || 0) - (a.trend || 0) || b.followers - a.followers)[0];
+    const f = everything.find((s) => s.id === fid) || [...pool].sort((a, b) => (b.trend || 0) - (a.trend || 0) || b.followers - a.followers)[0];
     const lists = disc ? LISTS.filter(([key]) => key !== "rated" || stories.some((s) => s.ratingCount)) : [LISTS[0]];
     const cur = lists.find(([key]) => key === listMode) || lists[0];
     let list = stories.filter((s) => !filter || s.tags.includes(filter));
@@ -64,12 +88,13 @@
       const rows = Object.entries(prog).map(([id, p]) => ({ s: stories.find((x) => x.id === id), ...p })).filter((r) => r.s).sort((a, b) => b.at - a.at).slice(0, 3);
       if (rows.length) cont = `<div class="panel"><h2>Continue reading</h2>${rows.map((r) => { const nx = Math.min(r.n + 1, r.s.chapterCount || r.n); return `<a class="rank" href="#read-${r.s.id}-${nx}"><span></span><span>${esc(r.s.title)}</span><span class="meta num">Ch ${nx}</span></a>`; }).join("")}</div>`;
     }
-    return INTRO + `<section class="hero band"><div class="wrap"><div><div class="kicker">Featured serial</div><h1>${esc(f.title)}</h1><p>${esc(f.blurb)}</p><div class="meta hero-meta">${esc(f.author)} · ${k(f.followers)} followers · ${f.chapterCount} chapters${f.rating != null ? " · ★ " + (+f.rating).toFixed(1) : ""}</div><div class="row"><a class="btn" href="#read-${f.id}-1">Start reading</a><a class="btn ghost" href="#story-${f.id}">Chapters</a></div></div>${cover(f)}</div></section>
+    const shelf = classics.length ? `<section class="band classics"><div class="wrap"><h2>Salvo Classics</h2><p class="meta">Golden-age military science fiction, now in the public domain, serialized here a chapter at a time.</p><div class="list">${classics.map(classicCard).join("")}</div></div></section>` : "";
+    return INTRO + contestBanner() + `<section class="hero band"><div class="wrap"><div><div class="kicker">${f.classic ? "Featured classic" : "Featured serial"}</div><h1>${esc(f.title)}</h1><p>${esc(f.blurb)}</p><div class="meta hero-meta">${esc(f.author)} · ${k(f.followers)} followers · ${f.chapterCount} chapters${f.rating != null ? " · ★ " + (+f.rating).toFixed(1) : ""}</div><div class="row"><a class="btn" href="#read-${f.id}-1">Start reading</a><a class="btn ghost" href="#story-${f.id}">Chapters</a></div></div>${cover(f)}</div></section>
     <section class="band"><div class="wrap">
     ${lists.length > 1 ? `<div class="tabs" role="tablist" aria-label="Story lists">${lists.map(([key, label]) => `<button role="tab" aria-selected="${key === cur[0]}" class="tab ${key === cur[0] ? "on" : ""}" data-list="${key}">${label}</button>`).join("")}</div>` : ""}
     <div class="chips" role="group" aria-label="Filter by tag"><button class="chip ${filter ? "" : "on"}" data-tag="">All</button>${TAGS.map((t) => `<button class="chip ${filter === t ? "on" : ""}" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>
     <div class="cols"><div><h2>${cur[1]}</h2><div class="list">${list.map(item).join("") || `<p class="note">${cur[0] === "rated" ? "No rated stories with this tag yet." : `No stories with this tag yet. <a href="#write">Be the first to post one.</a>`}</p>`}</div>${stories.some((s) => s.sample) ? '<p class="note">Sample stories written to show the layout.</p>' : ""}</div>
-    <aside class="side">${cont}<div class="panel"><h2>Most followed</h2>${top.map((s, i) => `<a class="rank" href="#story-${s.id}"><b>${i + 1}</b><span>${esc(s.title)}</span><span class="meta num">${k(s.followers)}</span></a>`).join("")}</div>${ad()}<div class="panel"><h2>Write for Salvo</h2><p class="tight">Post your military sci-fi or fantasy serial, chapter by chapter.</p><a class="btn" href="#write">Start a story</a></div></aside></div></div></section>`;
+    <aside class="side">${cont}<div class="panel"><h2>Most followed</h2>${top.map((s, i) => `<a class="rank" href="#story-${s.id}"><b>${i + 1}</b><span>${esc(s.title)}</span><span class="meta num">${k(s.followers)}</span></a>`).join("")}</div>${ad()}<div class="panel"><h2>Write for Salvo</h2><p class="tight">Post your military sci-fi or fantasy serial, chapter by chapter.</p><a class="btn" href="#write">Start a story</a></div>${contestState() !== "closed" ? `<div class="panel"><h2>Short fiction contest</h2><p class="tight">Up to ${CONTEST.maxWords.toLocaleString()} words. Prizes ${CONTEST.prizes.join(", ")}.</p><a class="btn ghost" href="#contest">See the rules</a></div>` : ""}</aside></div></div></section>` + shelf;
   }
 
   const starPicker = (mine) => `<div class="picker" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="${mine === n}" aria-label="${n} star${n > 1 ? "s" : ""}" class="star ${n <= mine ? "on" : ""}" data-rate="${n}">★</button>`).join("")}${mine ? `<button type="button" class="linkbtn" data-rate="0">Clear</button>` : ""}</div>`;
@@ -78,6 +103,7 @@
   async function story(id) {
     const st = await DB.getStory(id);
     if (!st) return notFound();
+    await withClassics([st]);
     const x = DB.storyExtras ? await DB.storyExtras(id, st.mine).catch(() => null) : null;
     const isFeat = me && me.admin && DB.featuredId ? (await DB.featuredId().catch(() => null)) === id : false;
     const fol = follows.includes(id);
@@ -95,9 +121,9 @@
       const form = me && !st.mine ? `<details class="panel" ${mineR ? "" : ""}><summary><b>${mineR ? "Edit your review" : "Write a review"}</b></summary><form id="revform" class="mt" data-id="${st.id}"><label>Title <span class="meta">(optional)</span><input id="revtitle" maxlength="120" value="${esc(mineR ? mineR.title : "")}"></label><label>Review<textarea id="revbody" required minlength="20" maxlength="10000">${esc(mineR ? mineR.body : "")}</textarea></label><p class="note">At least 20 characters. Your star rating shows with your review.</p><div class="row"><button class="btn" type="submit">${mineR ? "Update review" : "Post review"}</button>${mineR ? `<button class="btn ghost" type="button" id="revdel">Delete</button>` : ""}</div></form></details>` : !me ? `<p class="meta"><a href="#signin">Sign in</a> to write a review.</p>` : "";
       reviews = `<h2 class="mt">Reviews (${x.reviews.length})</h2>${form}${x.reviews.map((r) => `<article class="review"><div class="meta"><b>${esc(r.name)}</b>${r.stars ? " · " + "★".repeat(r.stars) + "☆".repeat(5 - r.stars) : ""} · ${esc(new Date(r.at).toLocaleDateString())}${r.edited ? " · edited" : ""}</div>${r.title ? `<h3>${esc(r.title)}</h3>` : ""}<p>${esc(r.body).replace(/\n/g, "<br>")}</p></article>`).join("") || '<p class="note">No reviews yet.</p>'}`;
     }
-    return `<section class="band"><div class="wrap sgrid">${cover(st)}<div><h1 class="page">${esc(st.title)}</h1><div class="meta">by ${esc(st.author)} · ${k(st.followers)} followers · updated ${ago(st.ago)}${ratingLine}</div>${tagHtml(st)}<p class="blurb">${esc(st.blurb)}</p>
+    return `<section class="band"><div class="wrap sgrid">${cover(st)}<div><h1 class="page">${esc(st.title)}</h1><div class="meta">by ${esc(st.author)} · ${k(st.followers)} followers · updated ${ago(st.ago)}${ratingLine}</div>${st.classic ? `<p class="note classicnote"><span class="pill classic">Classic</span> A public-domain work by ${esc(st.classic)}, posted by Salvo for new readers to enjoy.</p>` : ""}${tagHtml(st)}<p class="blurb">${esc(st.blurb)}</p>
     ${rateBox}
-    <div class="row gap">${pub.length ? `<a class="btn" href="#read-${st.id}-${next}">${last ? "Continue, chapter " + next : "Read chapter 1"}</a>` : ""}<button class="btn ghost" id="follow">${fol ? "Following" : "Follow"}</button>${support}${me && me.admin && DB.setFeatured ? (isFeat ? `<span class="pill feat">Featured on home page</span><button class="btn ghost" id="unfeature">Back to my book</button>` : `<button class="btn ghost" id="feature" data-id="${st.id}">Feature on home page</button>`) : ""}${st.mine ? `<a class="btn ghost" href="#write">Post a chapter</a><a class="btn ghost" href="#import-${st.id}">Import chapters</a><label class="btn ghost filebtn">${st.coverUrl ? "Change cover" : "Add a cover"}<input type="file" id="coverfile" accept="image/*" data-id="${st.id}"></label>` : `<button class="btn ghost" data-report="story" data-id="${st.id}">Report</button>`}</div>
+    <div class="row gap">${pub.length ? `<a class="btn" href="#read-${st.id}-${next}">${last ? "Continue, chapter " + next : "Read chapter 1"}</a>` : ""}<button class="btn ghost" id="follow">${fol ? "Following" : "Follow"}</button>${support}${me && me.admin && DB.setFeatured ? (isFeat ? `<span class="pill feat">Featured on home page</span><button class="btn ghost" id="unfeature">Back to my book</button>` : `<button class="btn ghost" id="feature" data-id="${st.id}">Feature on home page</button>`) : ""}${me && me.admin && DB.setClassic ? (st.classic ? `<button class="btn ghost" id="unclassic" data-id="${st.id}">Remove from Classics</button>` : `<button class="btn ghost" id="mkclassic" data-id="${st.id}">Mark as classic</button>`) : ""}${st.mine && !st.classic && st.chapters.length && DB.setContestEntry && contestState() === "open" ? (st.tags.includes(CONTEST_TAG) ? `<button class="btn ghost" id="contestout" data-id="${st.id}">Withdraw from contest</button>` : `<button class="btn ghost" id="contestin" data-id="${st.id}">Enter the contest</button>`) : ""}${st.mine ? `<a class="btn ghost" href="#write">Post a chapter</a><a class="btn ghost" href="#import-${st.id}">Import chapters</a><label class="btn ghost filebtn">${st.coverUrl ? "Change cover" : "Add a cover"}<input type="file" id="coverfile" accept="image/*" data-id="${st.id}"></label>` : `<button class="btn ghost" data-report="story" data-id="${st.id}">Report</button>`}</div>
     ${st.mine && st.chapters.some((c) => c.views != null) ? `<p class="meta">Views are visible to you only. Total: ${k(st.chapters.reduce((a, c) => a + (c.views || 0), 0))}</p>` : ""}
     ${supportForm}
     <h2>Chapters</h2>${st.chapters.map((c) => `<a class="chap ${sched[c.n] ? "sched" : ""}" href="#read-${st.id}-${c.n}"><span>${c.n}. ${esc(c.title)}${sched[c.n] ? ` <span class="pill">Scheduled · ${esc(fmtWhen(sched[c.n]))}</span>` : c.n <= last ? ' <span class="meta">· read</span>' : ""}</span><span class="meta num">${c.views != null && !sched[c.n] ? k(c.views) + " views · " : ""}${Math.max(1, Math.round(c.words / 230))} min</span></a>`).join("") || '<p class="note">No chapters yet.</p>'}
@@ -115,6 +141,7 @@
   async function read(id, n) {
     const [st, c] = await Promise.all([DB.getStory(id), DB.getChapter(id, n)]);
     if (!st || !c) return notFound();
+    await withClassics([st]);
     try { localStorage.setItem("salvo.read." + id, Math.max(n, +localStorage.getItem("salvo.read." + id) || 0)); } catch (e) {}
     const cm = await DB.comments(c.id);
     if (me && !st.mine && DB.saveProgress) DB.saveProgress(st.id, n).catch(() => {});
@@ -144,10 +171,42 @@
     if (!me) return signInFirst("write");
     if (!me.pen) return `<section class="band"><div class="wrap signin">${H1("Choose a pen name")}<form id="pform"><label>Pen name<input id="pen" required minlength="2" maxlength="40"></label><p class="note">Readers see this on your stories and comments.</p><button class="btn" type="submit">Save</button></form></div></section>`;
     const mine = await DB.myStories();
-    return `<section class="band"><div class="wrap">${H1("Author dashboard")}<p class="meta">Writing as ${esc(me.pen)} · <a href="#signin">Change pen name</a></p><div class="two">
+    return `<section class="band"><div class="wrap">${H1("Author dashboard")}<p class="meta">Writing as ${esc(me.pen)} · <a href="#signin">Change pen name</a></p><p class="note rights"><b>You keep all rights to your work.</b> Salvo only gets permission to show it here, and you can take it down whenever you like.</p><div class="two">
     <form id="sform"><h2>New story</h2><label>Title<input id="stitle" required maxlength="80"></label><label>Blurb<textarea id="sblurb" class="short" required maxlength="400"></textarea></label><label>Cover image <span class="meta">(optional, you can add or change it later)</span><input type="file" id="scover" accept="image/*"></label><fieldset><legend>Tags</legend><div class="checks">${TAGS.map((t, i) => `<label><input type="checkbox" value="${esc(t)}" id="tg${i}"> ${esc(t)}</label>`).join("")}</div></fieldset><button class="btn" type="submit">Create story</button></form>
     <form id="chform"><h2>Post a chapter</h2>${mine.length ? `<p class="note"><b>Already written it?</b> <a href="#import">Import a whole book</a> from a Word file or pasted text, and Salvo splits it into chapters for you.</p><label>Story<select id="cstory">${mine.map((s) => `<option value="${s.id}">${esc(s.title)}</option>`).join("")}</select></label><label>Chapter title<input id="ctitle" required maxlength="100"></label><label>Chapter text<textarea id="cbody" class="tall" required maxlength="100000"></textarea></label><label>Publish at <span class="meta">(optional, leave empty to publish now)</span><input id="cwhen" type="datetime-local"></label><p class="note">Leave a blank line between paragraphs.</p><label>Author's note <span class="meta">(optional, shown after the chapter)</span><textarea id="cnote" class="short" maxlength="5000" placeholder="Thanks for reading! Next chapter Friday."></textarea></label><button class="btn" type="submit">Publish chapter</button>
     <h2 class="mt">Your stories</h2>${mine.map((s) => `<a class="chap" href="#story-${s.id}"><span>${esc(s.title)}</span><span class="meta num">${s.chapterCount} ch · ${k(s.followers)} followers${s.views != null ? " · " + k(s.views) + " views" : ""}</span></a>`).join("")}` : '<p class="note">Create a story first, then post chapters to it here.</p>'}</form></div></div></section>`;
+  }
+
+  async function contest() {
+    const state = contestState();
+    const all = await DB.listStories();
+    await withClassics(all);
+    const entries = all.filter((s) => !s.classic && s.tags.includes(CONTEST_TAG));
+    let enter = "";
+    if (state === "open") {
+      if (!me) enter = `<p><a class="btn" href="#signin">Sign in to enter</a></p>`;
+      else {
+        const own = await DB.myStories();
+        await withClassics(own);
+        const mine = own.filter((s) => !s.classic && !s.tags.includes(CONTEST_TAG) && s.chapterCount > 0);
+        enter = mine.length
+          ? `<form id="contestform" class="panel"><h2>Enter a story</h2><label>Your story<select id="contestpick">${mine.map((s) => `<option value="${s.id}">${esc(s.title)} (${s.chapterCount} ch)</option>`).join("")}</select></label><p class="note">Post the whole story first, up to ${CONTEST.maxWords.toLocaleString()} words. You can withdraw any time from the story's page.</p><button class="btn" type="submit">Enter this story</button></form>`
+          : `<p class="note">Post your story first: create it on the <a href="#write">Write page</a> (or <a href="#import">import it</a>) and publish its chapters, then come back here to enter.</p>`;
+      }
+    }
+    const when = state === "soon" ? `Opens ${dayStr(CONTEST.opens)}` : state === "open" ? `Open now · entries close ${dayStr(CONTEST.closes)}` : `Closed · winners announced ${dayStr(CONTEST.results)}`;
+    return `<section class="band"><div class="wrap narrow">${H1(CONTEST.name)}<p class="kicker">${esc(when)}</p>
+    <p class="lede">Write a short story of military sci-fi or military fantasy: a last stand, a boarding action, a siege, a war of magic. Up to ${CONTEST.maxWords.toLocaleString()} words. The best three win cash, and every entry gets read.</p>
+    <div class="panel"><h2>Prizes</h2><ul>${CONTEST.prizes.map((p, i) => `<li><b>${["First", "Second", "Third"][i] || "Prize"}:</b> ${esc(p)} and a spot on Salvo's home page</li>`).join("")}<li>With the winners' permission, the top stories go into a free Salvo anthology.</li></ul></div>
+    <div class="panel"><h2>Rules</h2><ul>
+      <li>One original, complete story per author, written by you. No AI-generated text.</li>
+      <li>Military sci-fi or military fantasy, up to ${CONTEST.maxWords.toLocaleString()} words, posted on Salvo between ${dayStr(CONTEST.opens)} and ${dayStr(CONTEST.closes)}. It can be posted elsewhere too.</li>
+      <li><b>You keep all rights.</b> Entering only lets Salvo show your story here.</li>
+      <li>Free to enter. Judged by Salvo for story, craft and how well it fits the genre; reader ratings break ties.</li>
+      <li>Winners are announced ${dayStr(CONTEST.results)}. Cash prizes are paid by PayPal to winners 18 or older.</li>
+    </ul></div>
+    ${enter}
+    <h2 class="mt">Entries (${entries.length})</h2><div class="list">${entries.map(item).join("") || `<p class="note">No entries yet. Yours could be the first.</p>`}</div></div></section>`;
   }
 
   // Bulk import lives in js/import.js; this just hands it what it needs.
@@ -232,6 +291,7 @@
     if ((m = h.match(/^read-(.+)-(\d+)$/))) { job = read(m[1], +m[2]); v = ""; }
     else if ((m = h.match(/^story-(.+)$/))) { job = story(m[1]); v = ""; }
     else if (/^import(-.+)?$/.test(h)) { v = "write"; job = importPage(h.slice(7) || null); }
+    else if (h === "contest") { v = "contest"; job = contest(); }
     else if (["library", "write", "signin", "adfree", "stats", "suggest", "inbox", "updates"].includes(h)) { v = h; job = { library, write, signin, adfree, stats, suggest, inbox, updates }[h](); }
     else job = home();
     document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.v === v));
@@ -264,6 +324,19 @@
     }));
     const fb = $("follow");
     if (fb && m) fb.onclick = () => { if (!me) { location.hash = "#signin"; return; } busy(fb, async () => { const on = await DB.toggleFollow(m[1]); follows = await DB.myFollows(); toast(on ? "Added to your library" : "Removed from your library"); render(); }); };
+    const mkc = $("mkclassic");
+    if (mkc) mkc.onclick = () => {
+      modal(`<h2>Mark as classic</h2><p class="note">Only for public-domain works. It moves to the Salvo Classics shelf, credited to the original author.</p><label>Original author<input id="clauthor" maxlength="80" placeholder="H. Beam Piper"></label><div class="row gap"><button class="btn" id="clsave">Mark as classic</button><button class="btn ghost" data-close>Cancel</button></div>`);
+      $("clauthor").focus();
+      $("clsave").onclick = (e) => { const name = $("clauthor").value.trim(); if (!name) { toast("Add the original author's name"); return; } busy(e.target, async () => { await DB.setClassic(mkc.dataset.id, name); close(); toast("Moved to Salvo Classics"); render(); }); };
+    };
+    const unc = $("unclassic");
+    if (unc) unc.onclick = () => busy(unc, async () => { await DB.setClassic(unc.dataset.id, null); toast("Removed from Classics"); render(); });
+    const cin = $("contestin"), cout = $("contestout");
+    if (cin) cin.onclick = () => busy(cin, async () => { await DB.setContestEntry(cin.dataset.id, true); toast("Entered in the contest. Good luck!"); render(); });
+    if (cout) cout.onclick = () => busy(cout, async () => { await DB.setContestEntry(cout.dataset.id, false); toast("Withdrawn from the contest"); render(); });
+    const cform = $("contestform");
+    if (cform) cform.onsubmit = (e) => { e.preventDefault(); busy(cform.querySelector("button"), async () => { await DB.setContestEntry($("contestpick").value, true); toast("Entered in the contest. Good luck!"); render(); }); };
     const sm = $("smaller");
     if (sm) {
       const set = (d) => { size = Math.max(15, Math.min(24, size + d)); try { localStorage.setItem("salvo.size", size); } catch (e) {} app.querySelector(".prose").style.fontSize = size + "px"; app.querySelector(".tools .meta").textContent = "Text size " + size + "px"; };

@@ -35,6 +35,12 @@ insert into admins (user_id) select id from auth.users where email = 'you@exampl
 
 Once you've done that, a **Stats** link appears in the menu for you and nobody else. It shows accounts, readers, authors, people active this week, and new sign-ups per day.
 
+## Salvo Classics and the short-fiction contest
+
+**Classics:** public-domain military SF (for example H. Beam Piper's *Space Viking*, *Uller Uprising*, *The Mercenaries* from Project Gutenberg) serialized on their own home-page shelf, credited to the original author and kept out of the member lists. To add one, signed in as the owner: create the story, import the Gutenberg plain-text file (the importer strips the Gutenberg license and branding automatically, as their terms require when republishing without the trademark), then press **Mark as classic** on the story page and type the original author's name. Check the Gutenberg page says "Public domain in the USA" first.
+
+**Contest:** `#contest` page, home banner and sidebar panel. Dates, word limit and prizes are in the `CONTEST` object at the top of `js/app.js`. Authors enter from the contest page or their story page (it adds a "Contest entry" tag to their own story) and can withdraw any time. No database changes for either feature.
+
 ## Importing a book
 
 Authors can bring in a story they've already written from **Write > Import a whole book**, or the **Import chapters** button on their own story page. They upload a Word file (.docx) or paste the text, and Salvo splits it at lines like "Chapter 1", "Prologue" or "Epilogue" (or at Word's Heading styles). They check and fix every chapter before posting, then publish them all at once or release them on a schedule. It uses the existing chapters table; run `supabase/2026-11-27-import.sql` once so a whole book fits under the hourly posting limit.
