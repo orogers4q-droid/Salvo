@@ -44,11 +44,23 @@
     return t.slice(from, end > from ? end : undefined);
   }
 
+  // Production notes Gutenberg/PGDP texts carry: credits, transcriber's notes, illustration
+  // captions. Only removed when the text is a Gutenberg file.
+  const PG_JUNK = /^(\[.*\]|produced by\b.*|e-?text prepared by\b.*|this e-?text was produced\b.*|transcriber'?s note\b.*|illustrated by\b.*|extensive research did not uncover\b.*)$/is;
+
   function textToBlocks(text) {
     const out = [];
+    const isPG = /\*\*\*\s*START OF (THE|THIS) PROJECT GUTENBERG EBOOK/i.test(String(text));
+    let lead = isPG; // still in the title-page area at the top of a Gutenberg text
     for (const para of stripGutenberg(text).replace(/\r\n?/g, "\n").split(/\n\s*\n+/)) {
       const p = clean(para);
       if (!p) continue;
+      if (isPG) {
+        if (PG_JUNK.test(p)) continue;
+        // Title-page lines before the story starts: ALL-CAPS titles and "By AUTHOR" bylines.
+        if (lead && p.length <= 80 && !/\n/.test(p) && (/^by\s/i.test(p) || (p === p.toUpperCase() && /[A-Z]/.test(p) && !CHAPTER.test(p) && !BARE_NUM.test(p)))) continue;
+        if (p.length > 80 || CHAPTER.test(p) || BARE_NUM.test(p)) lead = false;
+      }
       const lines = p.split("\n");
       const first = lines[0].trim();
       if (lines.length > 1 && (CHAPTER.test(first) || MD_HEAD.test(first) || PART.test(first)) && first.length <= 120) {
@@ -125,6 +137,11 @@
       const body = front.join("\n\n");
       const w = words(body);
       if (!list.length) list.push({ title: "", heading: "", body, include: true });
+      else if (/^Chapter (II|2|Two)\b/i.test(list[0].title)) {
+        // Numbering starts at II (common in magazine serials): the text before it is chapter I.
+        const one = /^Chapter II/i.test(list[0].title) ? "Chapter I" : /^Chapter Two/i.test(list[0].title) ? "Chapter One" : "Chapter 1";
+        list.unshift({ title: one, heading: "", body, include: true });
+      }
       else list.unshift({ title: w < 150 ? "Front matter" : "Opening", heading: "", body, include: w >= 150, front: true });
     }
     if (dropped.length) notes.push("Left out these section labels: " + dropped.join(", ") + ".");
