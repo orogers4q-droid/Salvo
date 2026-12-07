@@ -56,7 +56,8 @@
       async toggleFollow(id) { U.follows = U.follows.includes(id) ? U.follows.filter((x) => x !== id) : [...U.follows, id]; save(); return U.follows.includes(id); },
       async comments(chId) { return (U.comments[chId] || []).map((c) => ({ ...c })); },
       async addComment(chId, body) { (U.comments[chId] = U.comments[chId] || []).push({ name: U.me.pen || "You", at: new Date().toISOString(), body }); save(); },
-      async myStories() { const v = U.views || {}; return U.mine.map((s) => ({ ...card(s), views: s.chapters.reduce((a, c, i) => a + (v[s.id + "-" + (i + 1)] || 0), 0) })); },
+      async myStories() { const v = U.views || {}; return U.mine.map((s) => ({ ...card(s), views: s.chapters.reduce((a, c, i) => a + (v[s.id + "-" + (i + 1)] || 0), 0), words: s.chapters.reduce((a, c) => a + words(c.body || ""), 0) })); },
+      async deleteStory(id) { const i = U.mine.findIndex((x) => x.id === id); if (i < 0) throw new Error("Only your own stories can be deleted."); U.mine.splice(i, 1); save(); },
       async createStory(d) { const s = { id: "u" + Date.now().toString(36), author: U.me.pen || "You", followers: 0, updated: new Date().toISOString(), chapters: [], ...d }; U.mine.unshift(s); save(); return s.id; },
       async addChapter(id, title, body, note, publishAt) { const s = U.mine.find((x) => x.id === id); s.chapters.push({ t: title, body, note: note || "", publishAt: publishAt || null }); s.updated = new Date().toISOString(); delete s.ago; save(); return s.chapters.length; },
       async report() {},
@@ -266,7 +267,18 @@
         const list = (await stories((q) => q.eq("author_id", me.id).order("updated_at", { ascending: false }))).map(card);
         const v = await sb.from("chapter_stats").select("views,chapters!inner(story_id)");
         if (!v.error) { const t = {}; v.data.forEach((x) => { const sid = x.chapters?.story_id; t[sid] = (t[sid] || 0) + x.views; }); list.forEach((s) => (s.views = t[s.id] || 0)); }
+        // Total words per story (scheduled chapters included), for the dashboard and the contest's word cap.
+        if (list.length) {
+          const w = await sb.from("chapters").select("story_id,word_count").in("story_id", list.map((s) => s.id));
+          if (!w.error) { const t = {}; w.data.forEach((c) => { t[c.story_id] = (t[c.story_id] || 0) + (c.word_count || 0); }); list.forEach((s) => (s.words = t[s.id] || 0)); }
+        }
         return list;
+      },
+      // Deletes the story and, through the database's cascade, its chapters, follows, comments, ratings and reviews.
+      async deleteStory(id) {
+        const u = need();
+        const gone = ok(await sb.from("stories").delete().eq("id", id).eq("author_id", u.id).select("id"));
+        if (!gone || !gone.length) throw new Error("Only your own stories can be deleted.");
       },
       async recordView(chId) { const { error } = await sb.rpc("record_view", { ch: chId }); if (error) console.warn("View not counted:", error.message); },
       async createStory(d) { const u = need(); return ok(await sb.from("stories").insert({ author_id: u.id, title: d.title, blurb: d.blurb, tags: d.tags }).select("id").single()).id; },

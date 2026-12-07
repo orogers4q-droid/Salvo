@@ -56,6 +56,7 @@
   const signInFirst = (what) => `<section class="band"><div class="wrap signin">${H1("Sign in to " + what)}<p>It's free. We'll email you a link, no password needed.</p><a class="btn" href="#signin">Sign in</a></div></section>`;
 
   const INTRO = `<section class="intro band"><div class="wrap"><p><b>Salvo is a home for serialized military fantasy and sci-fi novels.</b> Space marines, naval fleets, mechs, sieges and wars of magic, posted chapter by chapter. Read free, follow the stories you like, or publish your own.</p><div class="row"><a class="btn small" href="#write">Start writing</a></div></div></section>`;
+  const storyWords = (st) => (st.chapters || []).reduce((a, c) => a + (c.words || 0), 0);
   const contestBanner = () => contestState() === "closed" ? "" : `<section class="band contestbar"><div class="wrap"><p><b>${esc(CONTEST.name)}:</b> military sci-fi and fantasy short stories up to ${CONTEST.maxWords.toLocaleString()} words. Prizes ${CONTEST.prizes.join(", ")}, plus the home-page spotlight. ${contestState() === "open" ? "Entries close " + dayStr(CONTEST.closes) + "." : "Opens " + dayStr(CONTEST.opens) + "."}</p><a class="btn small" href="#contest">Contest rules</a></div></section>`;
   const classicCard = (st) => `<a class="item" href="#story-${st.id}">${cover(st)}<div><h3>${esc(st.title)}</h3><div class="meta">${esc(st.author)} · ${st.chapterCount} ch · <span class="pill classic">Classic</span></div>${tagHtml(st)}</div></a>`;
   const stars = (r, n) => (r == null ? "" : `<span class="stars" aria-label="Rated ${(+r).toFixed(1)} out of 5">★ ${(+r).toFixed(1)}${n != null ? ` <span class="meta">(${k(n)})</span>` : ""}</span>`);
@@ -121,9 +122,9 @@
       const form = me && !st.mine ? `<details class="panel" ${mineR ? "" : ""}><summary><b>${mineR ? "Edit your review" : "Write a review"}</b></summary><form id="revform" class="mt" data-id="${st.id}"><label>Title <span class="meta">(optional)</span><input id="revtitle" maxlength="120" value="${esc(mineR ? mineR.title : "")}"></label><label>Review<textarea id="revbody" required minlength="20" maxlength="10000">${esc(mineR ? mineR.body : "")}</textarea></label><p class="note">At least 20 characters. Your star rating shows with your review.</p><div class="row"><button class="btn" type="submit">${mineR ? "Update review" : "Post review"}</button>${mineR ? `<button class="btn ghost" type="button" id="revdel">Delete</button>` : ""}</div></form></details>` : !me ? `<p class="meta"><a href="#signin">Sign in</a> to write a review.</p>` : "";
       reviews = `<h2 class="mt">Reviews (${x.reviews.length})</h2>${form}${x.reviews.map((r) => `<article class="review"><div class="meta"><b>${esc(r.name)}</b>${r.stars ? " · " + "★".repeat(r.stars) + "☆".repeat(5 - r.stars) : ""} · ${esc(new Date(r.at).toLocaleDateString())}${r.edited ? " · edited" : ""}</div>${r.title ? `<h3>${esc(r.title)}</h3>` : ""}<p>${esc(r.body).replace(/\n/g, "<br>")}</p></article>`).join("") || '<p class="note">No reviews yet.</p>'}`;
     }
-    return `<section class="band"><div class="wrap sgrid">${cover(st)}<div><h1 class="page">${esc(st.title)}</h1><div class="meta">by ${esc(st.author)} · ${k(st.followers)} followers · updated ${ago(st.ago)}${ratingLine}</div>${st.classic ? `<p class="note classicnote"><span class="pill classic">Classic</span> A public-domain work by ${esc(st.classic)}, posted by Salvo for new readers to enjoy.</p>` : ""}${tagHtml(st)}<p class="blurb">${esc(st.blurb)}</p>
+    return `<section class="band"><div class="wrap sgrid">${cover(st)}<div><h1 class="page">${esc(st.title)}</h1><div class="meta">by ${esc(st.author)} · ${k(st.followers)} followers · ${storyWords(st).toLocaleString()} words · updated ${ago(st.ago)}${ratingLine}</div>${st.classic ? `<p class="note classicnote"><span class="pill classic">Classic</span> A public-domain work by ${esc(st.classic)}, posted by Salvo for new readers to enjoy.</p>` : ""}${tagHtml(st)}<p class="blurb">${esc(st.blurb)}</p>
     ${rateBox}
-    <div class="row gap">${pub.length ? `<a class="btn" href="#read-${st.id}-${next}">${last ? "Continue, chapter " + next : "Read chapter 1"}</a>` : ""}<button class="btn ghost" id="follow">${fol ? "Following" : "Follow"}</button>${support}${me && me.admin && DB.setFeatured ? (isFeat ? `<span class="pill feat">Featured on home page</span><button class="btn ghost" id="unfeature">Back to my book</button>` : `<button class="btn ghost" id="feature" data-id="${st.id}">Feature on home page</button>`) : ""}${me && me.admin && DB.setClassic ? (st.classic ? `<button class="btn ghost" id="unclassic" data-id="${st.id}">Remove from Classics</button>` : `<button class="btn ghost" id="mkclassic" data-id="${st.id}">Mark as classic</button>`) : ""}${st.mine && !st.classic && st.chapters.length && DB.setContestEntry && contestState() === "open" ? (st.tags.includes(CONTEST_TAG) ? `<button class="btn ghost" id="contestout" data-id="${st.id}">Withdraw from contest</button>` : `<button class="btn ghost" id="contestin" data-id="${st.id}">Enter the contest</button>`) : ""}${st.mine ? `<a class="btn ghost" href="#write">Post a chapter</a><a class="btn ghost" href="#import-${st.id}">Import chapters</a><label class="btn ghost filebtn">${st.coverUrl ? "Change cover" : "Add a cover"}<input type="file" id="coverfile" accept="image/*" data-id="${st.id}"></label>` : `<button class="btn ghost" data-report="story" data-id="${st.id}">Report</button>`}</div>
+    <div class="row gap">${pub.length ? `<a class="btn" href="#read-${st.id}-${next}">${last ? "Continue, chapter " + next : "Read chapter 1"}</a>` : ""}<button class="btn ghost" id="follow">${fol ? "Following" : "Follow"}</button>${support}${me && me.admin && DB.setFeatured ? (isFeat ? `<span class="pill feat">Featured on home page</span><button class="btn ghost" id="unfeature">Back to my book</button>` : `<button class="btn ghost" id="feature" data-id="${st.id}">Feature on home page</button>`) : ""}${me && me.admin && DB.setClassic ? (st.classic ? `<button class="btn ghost" id="unclassic" data-id="${st.id}">Remove from Classics</button>` : `<button class="btn ghost" id="mkclassic" data-id="${st.id}">Mark as classic</button>`) : ""}${st.mine && !st.classic && st.chapters.length && DB.setContestEntry && contestState() === "open" ? (st.tags.includes(CONTEST_TAG) ? `<button class="btn ghost" id="contestout" data-id="${st.id}">Withdraw from contest</button>` : storyWords(st) > CONTEST.maxWords ? `<button class="btn ghost" disabled title="The contest limit is ${CONTEST.maxWords.toLocaleString()} words">Too long for the contest</button>` : `<button class="btn ghost" id="contestin" data-id="${st.id}">Enter the contest</button>`) : ""}${st.mine && DB.deleteStory ? `<button class="btn ghost danger" id="delstory" data-id="${st.id}">Delete story</button>` : ""}${st.mine ? `<a class="btn ghost" href="#write">Post a chapter</a><a class="btn ghost" href="#import-${st.id}">Import chapters</a><label class="btn ghost filebtn">${st.coverUrl ? "Change cover" : "Add a cover"}<input type="file" id="coverfile" accept="image/*" data-id="${st.id}"></label>` : `<button class="btn ghost" data-report="story" data-id="${st.id}">Report</button>`}</div>
     ${st.mine && st.chapters.some((c) => c.views != null) ? `<p class="meta">Views are visible to you only. Total: ${k(st.chapters.reduce((a, c) => a + (c.views || 0), 0))}</p>` : ""}
     ${supportForm}
     <h2>Chapters</h2>${st.chapters.map((c) => `<a class="chap ${sched[c.n] ? "sched" : ""}" href="#read-${st.id}-${c.n}"><span>${c.n}. ${esc(c.title)}${sched[c.n] ? ` <span class="pill">Scheduled · ${esc(fmtWhen(sched[c.n]))}</span>` : c.n <= last ? ' <span class="meta">· read</span>' : ""}</span><span class="meta num">${c.views != null && !sched[c.n] ? k(c.views) + " views · " : ""}${Math.max(1, Math.round(c.words / 230))} min</span></a>`).join("") || '<p class="note">No chapters yet.</p>'}
@@ -174,27 +175,40 @@
     return `<section class="band"><div class="wrap">${H1("Author dashboard")}<p class="meta">Writing as ${esc(me.pen)} · <a href="#signin">Change pen name</a></p><p class="note rights"><b>You keep all rights to your work.</b> Salvo only gets permission to show it here, and you can take it down whenever you like.</p><div class="two">
     <form id="sform"><h2>New story</h2><label>Title<input id="stitle" required maxlength="80"></label><label>Blurb<textarea id="sblurb" class="short" required maxlength="400"></textarea></label><label>Cover image <span class="meta">(optional, you can add or change it later)</span><input type="file" id="scover" accept="image/*"></label><fieldset><legend>Tags</legend><div class="checks">${TAGS.map((t, i) => `<label><input type="checkbox" value="${esc(t)}" id="tg${i}"> ${esc(t)}</label>`).join("")}</div></fieldset><button class="btn" type="submit">Create story</button></form>
     <form id="chform"><h2>Post a chapter</h2>${mine.length ? `<p class="note"><b>Already written it?</b> <a href="#import">Import a whole book</a> from a Word file or pasted text, and Salvo splits it into chapters for you.</p><label>Story<select id="cstory">${mine.map((s) => `<option value="${s.id}">${esc(s.title)}</option>`).join("")}</select></label><label>Chapter title<input id="ctitle" required maxlength="100"></label><label>Chapter text<textarea id="cbody" class="tall" required maxlength="100000"></textarea></label><label>Publish at <span class="meta">(optional, leave empty to publish now)</span><input id="cwhen" type="datetime-local"></label><p class="note">Leave a blank line between paragraphs.</p><label>Author's note <span class="meta">(optional, shown after the chapter)</span><textarea id="cnote" class="short" maxlength="5000" placeholder="Thanks for reading! Next chapter Friday."></textarea></label><button class="btn" type="submit">Publish chapter</button>
-    <h2 class="mt">Your stories</h2>${mine.map((s) => `<a class="chap" href="#story-${s.id}"><span>${esc(s.title)}</span><span class="meta num">${s.chapterCount} ch · ${k(s.followers)} followers${s.views != null ? " · " + k(s.views) + " views" : ""}</span></a>`).join("")}` : '<p class="note">Create a story first, then post chapters to it here.</p>'}</form></div></div></section>`;
+    <h2 class="mt">Your stories</h2>${mine.map((s) => `<a class="chap" href="#story-${s.id}"><span>${esc(s.title)}</span><span class="meta num">${s.chapterCount} ch${s.words != null ? " · " + s.words.toLocaleString() + " words" : ""} · ${k(s.followers)} followers${s.views != null ? " · " + k(s.views) + " views" : ""}</span></a>`).join("")}` : '<p class="note">Create a story first, then post chapters to it here.</p>'}</form></div></div></section>`;
   }
 
+  let contestJustEntered = null;
   async function contest() {
     const state = contestState();
     const all = await DB.listStories();
     await withClassics(all);
     const entries = all.filter((s) => !s.classic && s.tags.includes(CONTEST_TAG));
+    // How to enter, always shown: most entrants arrive cold from a contest listing.
+    const howto = `<div class="panel"><h2>How to enter</h2><ol class="steps">
+      <li>${me ? "You're signed in as <b>" + esc(me.pen || "a writer") + "</b>." : `<a href="#signin">Create a free account</a> (just your email, no password).`}</li>
+      <li>Post your story: <a href="#write">Write</a> → New story, then add the text as one or more chapters. Already written? <a href="#import">Import it</a> from a Word file or by pasting.</li>
+      <li>Come back to this page and enter it below. That's it, and you can withdraw any time from your story's page.</li></ol></div>`;
     let enter = "";
     if (state === "open") {
-      if (!me) enter = `<p><a class="btn" href="#signin">Sign in to enter</a></p>`;
+      if (!me) enter = `<div class="panel"><h2>Enter a story</h2><p>Sign in to enter. New here? Signing in creates your free account.</p><a class="btn" href="#signin">Sign in to enter</a></div>`;
       else {
         const own = await DB.myStories();
         await withClassics(own);
+        const just = contestJustEntered && own.find((s) => s.id === contestJustEntered && s.tags.includes(CONTEST_TAG));
         const mine = own.filter((s) => !s.classic && !s.tags.includes(CONTEST_TAG) && s.chapterCount > 0);
-        enter = mine.length
-          ? `<form id="contestform" class="panel"><h2>Enter a story</h2><label>Your story<select id="contestpick">${mine.map((s) => `<option value="${s.id}">${esc(s.title)} (${s.chapterCount} ch)</option>`).join("")}</select></label><p class="note">Post the whole story first, up to ${CONTEST.maxWords.toLocaleString()} words. You can withdraw any time from the story's page.</p><button class="btn" type="submit">Enter this story</button></form>`
-          : `<p class="note">Post your story first: create it on the <a href="#write">Write page</a> (or <a href="#import">import it</a>) and publish its chapters, then come back here to enter.</p>`;
+        const over = (s) => s.words != null && s.words > CONTEST.maxWords;
+        const firstOk = mine.find((s) => !over(s));
+        const done = just ? `<div class="panel okpanel"><h2>✓ You're entered</h2><p><b>${esc(just.title)}</b> is in the ${esc(CONTEST.name)}. Good luck! It's listed under Entries below, and you can withdraw it from <a href="#story-${just.id}">its page</a>.</p></div>` : "";
+        enter = done + (mine.length
+          ? `<form id="contestform" class="panel"><h2>Enter ${just ? "another" : "a"} story</h2><label>Your story<select id="contestpick">${mine.map((s) => `<option value="${s.id}" ${over(s) ? "disabled" : ""} ${s === firstOk ? "selected" : ""}>${esc(s.title)} (${s.words != null ? s.words.toLocaleString() + " words" : s.chapterCount + " ch"}${over(s) ? ", over the limit" : ""})</option>`).join("")}</select></label>
+            ${mine.some(over) ? `<p class="warn">Stories over ${CONTEST.maxWords.toLocaleString()} words can't be entered. Trim it, or post a shorter piece as a new story.</p>` : ""}
+            <p class="note">Post the whole story first, up to ${CONTEST.maxWords.toLocaleString()} words.</p><button class="btn" type="submit" ${firstOk ? "" : "disabled"}>Enter this story</button></form>`
+          : just ? "" : `<div class="panel"><h2>Enter a story</h2><p class="note">You don't have a posted story to enter yet. Follow steps 2 and 3 above.</p><a class="btn" href="#write">Start a story</a></div>`);
       }
     }
     const when = state === "soon" ? `Opens ${dayStr(CONTEST.opens)}` : state === "open" ? `Open now · entries close ${dayStr(CONTEST.closes)}` : `Closed · winners announced ${dayStr(CONTEST.results)}`;
+    contestJustEntered = null;
     return `<section class="band"><div class="wrap narrow">${H1(CONTEST.name)}<p class="kicker">${esc(when)}</p>
     <p class="lede">Write a short story of military sci-fi or military fantasy: a last stand, a boarding action, a siege, a war of magic. Up to ${CONTEST.maxWords.toLocaleString()} words. The best three win cash, and every entry gets read.</p>
     <div class="panel"><h2>Prizes</h2><ul>${CONTEST.prizes.map((p, i) => `<li><b>${["First", "Second", "Third"][i] || "Prize"}:</b> ${esc(p)} and a spot on Salvo's home page</li>`).join("")}<li><b>Winning stories are published on Salvo</b> and featured on the home page.</li><li>With the winners' permission, the top stories also go into a free Salvo anthology.</li></ul></div>
@@ -205,6 +219,7 @@
       <li>Free to enter. Judged by Salvo for story, craft and how well it fits the genre; reader ratings break ties.</li>
       <li>Winners are announced ${dayStr(CONTEST.results)}. Cash prizes are paid by PayPal to winners 18 or older.</li>
     </ul></div>
+    ${state !== "closed" ? howto : ""}
     ${enter}
     <h2 class="mt">Entries (${entries.length})</h2><div class="list">${entries.map(item).join("") || `<p class="note">No entries yet. Yours could be the first.</p>`}</div></div></section>`;
   }
@@ -332,11 +347,17 @@
     };
     const unc = $("unclassic");
     if (unc) unc.onclick = () => busy(unc, async () => { await DB.setClassic(unc.dataset.id, null); toast("Removed from Classics"); render(); });
+    const del = $("delstory");
+    if (del) del.onclick = () => {
+      const title = document.querySelector(".sgrid h1, h1.page") ? document.querySelector(".sgrid h1, h1.page").textContent : "this story";
+      modal(`<h2>Delete this story?</h2><p><b>${esc(title)}</b> and all its chapters, comments, ratings, reviews and follows will be removed for good. This can't be undone.</p><div class="row gap"><button class="btn danger" id="delyes">Delete forever</button><button class="btn ghost" data-close>Keep it</button></div>`);
+      $("delyes").onclick = (e) => busy(e.target, async () => { await DB.deleteStory(del.dataset.id); close(); toast("Story deleted"); location.hash = "#write"; });
+    };
     const cin = $("contestin"), cout = $("contestout");
     if (cin) cin.onclick = () => busy(cin, async () => { await DB.setContestEntry(cin.dataset.id, true); toast("Entered in the contest. Good luck!"); render(); });
     if (cout) cout.onclick = () => busy(cout, async () => { await DB.setContestEntry(cout.dataset.id, false); toast("Withdrawn from the contest"); render(); });
     const cform = $("contestform");
-    if (cform) cform.onsubmit = (e) => { e.preventDefault(); busy(cform.querySelector("button"), async () => { await DB.setContestEntry($("contestpick").value, true); toast("Entered in the contest. Good luck!"); render(); }); };
+    if (cform) cform.onsubmit = (e) => { e.preventDefault(); const id = $("contestpick").value; busy(cform.querySelector("button"), async () => { await DB.setContestEntry(id, true); contestJustEntered = id; toast("Entered in the contest. Good luck!"); render(); window.scrollTo(0, 0); }); };
     const sm = $("smaller");
     if (sm) {
       const set = (d) => { size = Math.max(15, Math.min(24, size + d)); try { localStorage.setItem("salvo.size", size); } catch (e) {} app.querySelector(".prose").style.fontSize = size + "px"; app.querySelector(".tools .meta").textContent = "Text size " + size + "px"; };
