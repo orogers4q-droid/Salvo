@@ -111,6 +111,7 @@
         return { accounts: 1, authors: U.mine.length ? 1 : 0, stories: all().length, chapters: all().reduce((a, s) => a + s.chapters.length, 0),
           comments: cm, follows: U.follows.length, views: Object.values(U.views || {}).reduce((a, b) => a + b, 0), open_reports: 0, new_7d: 1, active_7d: 1, daily, demo: true };
       },
+      async users() { return []; },
     };
   }
 
@@ -303,6 +304,7 @@
         ok(await sb.from("reports").insert({ reporter_id: u.id, target_type: type, target_id: targetId, reason, details }));
       },
       async stats() { return ok(await sb.rpc("site_stats")); },
+      async users() { return ok(await sb.rpc("admin_users")); },
       async setCover(id, file) {
         const u = need();
         const blob = await shrink(file);

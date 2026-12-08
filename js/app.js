@@ -265,13 +265,17 @@
   async function stats() {
     if (!me || !me.admin) return notFound();
     const x = await DB.stats();
+    let users = null;
+    try { users = await DB.users(); } catch { users = null; }
+    const fmtDay = (t) => (t ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "never");
+    const usersPanel = `<div class="panel mt"><h2>Users</h2>${users == null ? `<p class="note">User list isn't switched on yet (the database update hasn't been run).</p>` : users.length ? users.map((u) => `<div class="rank"><span></span><span><b>${esc(u.pen_name || "No pen name")}</b> <span class="meta">${esc(u.email || "")}</span><div class="meta">joined ${fmtDay(u.joined)} \u00b7 last active ${fmtDay(u.last_active)}</div></span><span class="num">${k(u.stories)} stories \u00b7 ${k(u.follows)} follows \u00b7 ${k(u.comments)} comments</span></div>`).join("") : `<p class="note">No accounts yet.</p>`}</div>`;
     const readers = Math.max(0, x.accounts - x.authors);
     const max = Math.max(1, ...x.daily.map((d) => d.n));
     const tile = (n, l, sub) => `<div class="stat"><div class="big num">${k(n)}</div><div><b>${l}</b>${sub ? `<div class="meta">${sub}</div>` : ""}</div></div>`;
     return `<section class="band"><div class="wrap">${H1("Site stats")}<p class="meta">Only you can see this page.${x.demo ? " Demo numbers until the database is connected." : ""}</p>
     <div class="stats">${tile(x.accounts, "Accounts", `${k(x.new_7d)} new this week`)}${tile(readers, "Readers", "accounts with no stories")}${tile(x.authors, "Authors", "accounts with at least one story")}${tile(x.active_7d, "Active this week", "signed in within 7 days")}${x.views != null ? tile(x.views, "Chapter views", "all stories, all time") : ""}</div>
     <div class="two mt"><div class="panel"><h2>New accounts, last 14 days</h2><div class="bars">${x.daily.map((d) => `<div class="bar"><span class="meta num">${new Date(d.day + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span><span class="track"><span style="width:${(d.n / max) * 100}%"></span></span><span class="num">${d.n}</span></div>`).join("")}</div></div>
-    <div class="panel"><h2>Activity</h2>${[["Stories", x.stories], ["Chapters", x.chapters], ["Comments", x.comments], ["Follows", x.follows], ["Open reports", x.open_reports]].map(([l, n]) => `<div class="rank"><span></span><span>${l}</span><span class="num">${k(n)}</span></div>`).join("")}<button class="btn ghost mt" id="refresh">Refresh</button></div></div></div></section>`;
+    <div class="panel"><h2>Activity</h2>${[["Stories", x.stories], ["Chapters", x.chapters], ["Comments", x.comments], ["Follows", x.follows], ["Open reports", x.open_reports]].map(([l, n]) => `<div class="rank"><span></span><span>${l}</span><span class="num">${k(n)}</span></div>`).join("")}<button class="btn ghost mt" id="refresh">Refresh</button></div></div>${usersPanel}</div></section>`;
   }
 
   async function suggest() {
