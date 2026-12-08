@@ -1,4 +1,4 @@
-// Salvo front end: hash routes (#home, #story-ID, #read-ID-N, #library, #write, #import, #import-ID, #contest, #signin, #adfree).
+// Salvo front end: hash routes (#home, #story-ID, #read-ID-N, #library, #write, #import, #import-ID, #contest, #signin, #adfree, #privacy).
 (function () {
   // --- Short-fiction contest. Edit the dates and prizes here; the contest page and banner follow. ---
   const CONTEST = {
@@ -262,6 +262,32 @@
     return `<section class="band"><div class="wrap narrow">${H1("Read without ads")}<p class="blurb">One small purchase will remove every ad on Salvo, on the website and in the app. Until then, ads help keep the site free.</p><div class="panel"><h2>Coming soon</h2><p class="note tight">Ad-free will launch with the Android app, using Google Play billing there and card payments on the website.</p></div></div></section>`;
   }
 
+  async function privacy() {
+    return `<section class="band"><div class="wrap narrow">${H1("Privacy Policy")}<p class="meta">Last updated: December 8, 2026</p>
+    <p class="blurb">Salvo is a small, independent site for reading and publishing serial fiction, run by Oliver Rogers. This page explains, in plain language, what information the site keeps, why, and what you can do about it. Questions: email <b>salvoserials@gmail.com</b>.</p>
+    <h2>What we collect</h2>
+    <p><b>Your account.</b> When you sign up, we store your email address and the date you joined. Salvo signs you in with an emailed link — there is no password. We also record when you last signed in, so the site can show basic account activity to the site owner.</p>
+    <p><b>Your profile.</b> The pen name you choose. Pen names are public — they appear next to anything you publish or post.</p>
+    <p><b>What you do on the site</b> (only while signed in): stories and chapters you write and publish; comments, ratings, and reviews you post; stories you follow; your reading progress, so the site can remember where you left off; reports you file about content, and suggestions you send (including any contact detail you choose to include with a suggestion).</p>
+    <p><b>Chapter view counts.</b> When a chapter is read, the site adds one to that chapter's total view count. The count is anonymous — we do not record who read which chapter.</p>
+    <p><b>Your browser's local storage.</b> The site saves small things on your own device: your reading position, your text-size setting, the email address you last signed in with (so you don't have to retype it), and your sign-in session. None of this is sent to us beyond what the site needs to work.</p>
+    <h2>What we don't do</h2>
+    <p>We do <b>not</b> sell your information. Ever. We run <b>no</b> advertising trackers and <b>no</b> third-party analytics. Nobody is following you around the web on our behalf. We do not build profiles of readers for advertisers or anyone else.</p>
+    <h2>Who handles the data</h2>
+    <p>Salvo runs on services that process data on our behalf: <b>Supabase</b> hosts the account database and sign-in system; <b>GitHub Pages</b> hosts the website itself; <b>Resend</b> sends the sign-in emails. These providers only handle the data needed to do their job for the site.</p>
+    <h2>Why we keep it</h2>
+    <p>Only to run Salvo: sign you in, show your library and reading progress, display what you publish, moderate the site, and answer your messages. That is the whole list.</p>
+    <h2>Your choices</h2>
+    <p><b>Delete your account.</b> Email salvoserials@gmail.com and ask. Your account, profile, reading progress, follows, comments, ratings, and reviews will be removed. Stories you published are removed too, unless you tell us otherwise in the same email.</p>
+    <p><b>Change your pen name</b> any time in your account settings.</p>
+    <p>You can clear the site's local-storage items any time through your browser settings; the site will simply treat you as a fresh visitor.</p>
+    <h2>Children</h2>
+    <p>Salvo is not intended for children under 13, and accounts are for readers and writers 13 and older.</p>
+    <h2>Changes to this policy</h2>
+    <p>If this policy changes, the new version will be posted on this page with a fresh date at the top. If a change is significant, we will note it on the site.</p>
+    </div></section>`;
+  }
+
   async function stats() {
     if (!me || !me.admin) return notFound();
     const x = await DB.stats();
@@ -311,7 +337,7 @@
     else if ((m = h.match(/^story-(.+)$/))) { job = story(m[1]); v = ""; }
     else if (/^import(-.+)?$/.test(h)) { v = "write"; job = importPage(h.slice(7) || null); }
     else if (h === "contest") { v = "contest"; job = contest(); }
-    else if (["library", "write", "signin", "adfree", "stats", "suggest", "inbox", "updates"].includes(h)) { v = h; job = { library, write, signin, adfree, stats, suggest, inbox, updates }[h](); }
+    else if (["library", "write", "signin", "adfree", "privacy", "stats", "suggest", "inbox", "updates"].includes(h)) { v = h; job = { library, write, signin, adfree, privacy, stats, suggest, inbox, updates }[h](); }
     else job = home();
     document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.v === v));
     $("navsign").textContent = me ? "Account" : "Sign in";
