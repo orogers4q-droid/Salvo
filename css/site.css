@@ -195,3 +195,7 @@ footer a{color:inherit}
 .btn.ghost.danger{background:transparent;color:#e4572e;border-color:rgba(228,87,46,.5)}
 .okpanel{border-left:4px solid #6a994e}
 .steps{margin:.25rem 0 0;padding-left:1.25rem;display:grid;gap:.4rem}
+/* create-story: a clear nudge when no tag is picked */
+fieldset.need{border-color:#e0573f;box-shadow:0 0 0 2px rgba(224,87,63,.25)}
+.note.err{color:#ff8a72;margin:4px 0 8px}
+.sugg .row{align-items:center;gap:8px;flex-wrap:wrap}
