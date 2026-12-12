@@ -117,7 +117,7 @@
 
   // ---------------- Supabase backend ----------------
   function supa() {
-    const VERSION = "2026-11-23.6";
+    const VERSION = "2026-12-12.1";
     // What the address bar looked like when the page opened (names only, never the secret values).
     const q = new URLSearchParams(location.search);
     const hq = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -211,7 +211,8 @@
       },
       diag() { return { ...diag, verifierNow: hasVerifier() ? "present" : "missing", saved: savedSession(), log: readLog() }; },
       async verifyCode(email, token) {
-        ok(await sb.auth.verifyOtp({ email, token, type: "email" }));
+        const r = await sb.auth.verifyOtp({ email, token, type: "email" });
+        if (r.error) ok(await sb.auth.verifyOtp({ email, token, type: "signup" }));   // a code from a "Confirm your email" message (new or unconfirmed accounts)
         return this.user();
       },
       takeNote() { const n = authNote; authNote = ""; return n; },
@@ -411,7 +412,10 @@
         const rows = ok(await sb.from("suggestions").select("id,user_id,body,contact,page,status,created_at").order("created_at", { ascending: false }).limit(200));
         const ids = [...new Set(rows.map((r) => r.user_id).filter(Boolean))];
         const names = ids.length ? Object.fromEntries(ok(await sb.from("profiles").select("id,pen_name").in("id", ids)).map((p) => [p.id, p.pen_name])) : {};
-        return rows.map((r) => ({ id: r.id, body: r.body, contact: r.contact || "", page: r.page || "", status: r.status, at: r.created_at, from: r.user_id ? names[r.user_id] || "Signed-in reader" : "Visitor" }));
+        let mails = {}; try { const us = ok(await sb.rpc("admin_users")) || []; for (const u of us) if (u.pen_name && u.email) mails[u.pen_name] = u.email; } catch (e) {}
+        const isMail = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((c || "").trim());
+        return rows.map((r) => { const from = r.user_id ? names[r.user_id] || "Signed-in reader" : "Visitor";
+          return { id: r.id, body: r.body, contact: r.contact || "", page: r.page || "", status: r.status, at: r.created_at, from, email: isMail(r.contact) ? r.contact.trim() : (r.user_id && mails[names[r.user_id]]) || "" }; });
       },
       async setSuggestion(id, status) { ok(await sb.from("suggestions").update({ status }).eq("id", id)); },
       async unread() { const { count, error } = await sb.from("suggestions").select("id", { count: "exact", head: true }).eq("status", "new"); return error ? 0 : count || 0; },
