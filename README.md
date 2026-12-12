@@ -48,3 +48,38 @@ Authors can bring in a story they've already written from **Write > Import a who
 ## Moderation
 
 Reports go to the `reports` table. To take something down, set `hidden = true` on the story, chapter or comment in Supabase's Table Editor.
+
+---
+
+## Notes for Claude — Salvo support findings (Emily, 2026-12-12)
+
+A reader, DC Diamondopolous, reported trouble posting his short story. I ran the full diagnosis with Oliver today. Findings, in the order you'll want them:
+
+**DC's exact words** (owner Inbox, suggestion box, Sat Dec 12):
+- 09:47:27 AM — "I have having trouble posting my short story "1971: Mekong Delta Detour." Can you help me?"
+- 09:48:05 AM — "I am having trouble posting my short story. Can you help me?"
+
+He quotes no error text and doesn't mention the contest. His story is "1971: Mekong Delta Detour."
+
+**What's verified working:**
+- Reading: The Call of the Void chapters 1, 2 and 3 load fully, no errors (checked twice, signed out).
+- Posting on the owner account (orogers4q@gmail.com, valid session): created a test story, published a chapter, deleted the test story clean. The only friction: creating a story with no tag selected blocks with "Pick at least one tag" — easy for a new user to miss, and a plausible cause for DC. Worth making that requirement louder.
+
+**BUG 1 — existing-user sign-in sends a signup confirmation instead of a sign-in link.**
+On the device browser, signed out, I used "Email me a sign-in link" for salvoserials@gmail.com (an account that exists since Dec 6) at 11:22 and again at 11:25 EST. Both times Supabase sent a "Confirm your email address" email with a type=signup link. No sign-in link ever arrived and no 6-digit code arrived either. The sign-in page offers only "Email me a sign-in link" and "Sign in with code" (no password, no provider sign-in). Its check panel at that moment showed: Session: none · Sign-in key: missing · Saved in browser: none · Error from Supabase: none. I did NOT click the confirmation links and did not create a duplicate account — the two emails are sitting unclicked. If DC's session is in the same state, this is likely his wall: posting needs an account, and the sign-in flow treats an existing user as a new signup.
+
+**Sign-in check from Oliver's Chrome** (working session, for comparison) — copied exactly:
+- Site version: 2026-11-23.6
+- Page opened: 11:34:20 AM
+- Address had (query): none · Address had (hash): none
+- Browser storage: ok
+- Sign-in key before link: missing
+- Sign-in key now: missing
+- Link exchange: not needed
+- Session: signed in as orogers4q@gmail.com
+- Saved in browser: yes (orogers4q@gmail.com, expires 12:33:51 PM, has refresh)
+- Error from Supabase: none
+
+**BUG 2 — the owner Inbox has no reply mechanism.** Suggestion-box submissions render as plain cards with only an "Archive" button: no thread view, no reply box, nothing clickable. I couldn't answer DC in-site at all. Oliver approved a reply and I sent it by email instead (from salvoserials@gmail.com to dcdiamondopolous@gmail.com, ~11:40 EST today) covering the signed-in check and the tag requirement, and asking him what exactly happens when he tries. His submissions are still Open/unarchived in the Inbox. An Inbox reply feature would close this loop.
+
+— Emily
