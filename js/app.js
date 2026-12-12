@@ -168,12 +168,14 @@
     return `<section class="band"><div class="wrap">${H1("Your library")}<div class="list narrow">${f.map(row).join("") || '<p class="note">You are not following any stories yet. Tap Follow on a story to keep it here.</p>'}</div></div></section>`;
   }
 
-  async function write() {
-    if (!me) return signInFirst("write");
+  async function write(short) {
+    if (!me) return signInFirst(short ? "short" : "write");
     if (!me.pen) return `<section class="band"><div class="wrap signin">${H1("Choose a pen name")}<form id="pform"><label>Pen name<input id="pen" required minlength="2" maxlength="40"></label><p class="note">Readers see this on your stories and comments.</p><button class="btn" type="submit">Save</button></form></div></section>`;
     const mine = await DB.myStories();
     return `<section class="band"><div class="wrap">${H1("Author dashboard")}<p class="meta">Writing as ${esc(me.pen)} · <a href="#signin">Change pen name</a></p><p class="note rights"><b>You keep all rights to your work.</b> Salvo only gets permission to show it here, and you can take it down whenever you like.</p><div class="two">
-    <form id="sform"><h2>New story</h2><label>Title<input id="stitle" required maxlength="80"></label><label>Blurb <span class="meta" id="sblurbn">0 / 400</span><textarea id="sblurb" class="short" required maxlength="400"></textarea></label><label>Cover image <span class="meta">(optional, you can add or change it later)</span><input type="file" id="scover" accept="image/*"></label><fieldset id="tagset"><legend>Tags <span class="meta">(pick at least one)</span></legend><p class="note err" id="tagerr" hidden>Pick at least one tag so readers can find your story.</p><div class="checks">${TAGS.map((t, i) => `<label><input type="checkbox" value="${esc(t)}" id="tg${i}"> ${esc(t)}</label>`).join("")}</div></fieldset><button class="btn" type="submit">Create story</button></form>
+    <form id="sform"><h2>New story</h2><div class="chips" role="radiogroup" aria-label="What are you posting?"><label class="chip ${short ? "" : "on"}"><input type="radio" name="smode" value="serial" ${short ? "" : "checked"}> A serial (chapters)</label><label class="chip ${short ? "on" : ""}"><input type="radio" name="smode" value="short" ${short ? "checked" : ""}> A short story (one piece)</label></div><label>Title<input id="stitle" required maxlength="80"></label><label>Blurb <span class="meta" id="sblurbn">0 / 400</span><textarea id="sblurb" class="short" required maxlength="400"></textarea></label><label>Cover image <span class="meta">(optional, you can add or change it later)</span><input type="file" id="scover" accept="image/*"></label><fieldset id="tagset"><legend>Tags <span class="meta">(pick at least one)</span></legend><p class="note err" id="tagerr" hidden>Pick at least one tag so readers can find your story.</p><div class="checks">${TAGS.map((t, i) => `<label><input type="checkbox" value="${esc(t)}" id="tg${i}"> ${esc(t)}</label>`).join("")}</div></fieldset><div id="shortbits" ${short ? "" : "hidden"}><label>Story text <span class="meta" id="sbodyn">0 words</span><textarea id="sbody" class="tall" maxlength="100000" placeholder="Paste or type your whole story here. Leave a blank line between paragraphs."></textarea></label>
+      ${contestState() === "open" ? `<label class="tick"><input type="checkbox" id="scontest" checked> Enter it in the ${esc(CONTEST.name)} <span class="meta">(up to ${CONTEST.maxWords.toLocaleString()} words)</span></label>` : ""}</div>
+    <button class="btn" type="submit" id="sgo">${short ? "Publish story" : "Create story"}</button></form>
     <form id="chform"><h2>Post a chapter</h2>${mine.length ? `<p class="note"><b>Already written it?</b> <a href="#import">Import a whole book</a> from a Word file or pasted text, and Salvo splits it into chapters for you.</p><label>Story<select id="cstory">${mine.map((s) => `<option value="${s.id}">${esc(s.title)}</option>`).join("")}</select></label><label>Chapter title<input id="ctitle" required maxlength="100"></label><label>Chapter text<textarea id="cbody" class="tall" required maxlength="100000"></textarea></label><label>Publish at <span class="meta">(optional, leave empty to publish now)</span><input id="cwhen" type="datetime-local"></label><p class="note">Leave a blank line between paragraphs.</p><label>Author's note <span class="meta">(optional, shown after the chapter)</span><textarea id="cnote" class="short" maxlength="5000" placeholder="Thanks for reading! Next chapter Friday."></textarea></label><button class="btn" type="submit">Publish chapter</button>
     <h2 class="mt">Your stories</h2>${mine.map((s) => `<a class="chap" href="#story-${s.id}"><span>${esc(s.title)}</span><span class="meta num">${s.chapterCount} ch${s.words != null ? " · " + s.words.toLocaleString() + " words" : ""} · ${k(s.followers)} followers${s.views != null ? " · " + k(s.views) + " views" : ""}</span></a>`).join("")}` : '<p class="note">Create a story first, then post chapters to it here.</p>'}</form></div></div></section>`;
   }
@@ -187,8 +189,8 @@
     // How to enter, always shown: most entrants arrive cold from a contest listing.
     const howto = `<div class="panel"><h2>How to enter</h2><ol class="steps">
       <li>${me ? "You're signed in as <b>" + esc(me.pen || "a writer") + "</b>." : `<a href="#signin">Create a free account</a> (just your email, no password).`}</li>
-      <li>Post your story: <a href="#write">Write</a> → New story, then add the text as one or more chapters. Already written? <a href="#import">Import it</a> from a Word file or by pasting.</li>
-      <li>Come back to this page and enter it below. That's it, and you can withdraw any time from your story's page.</li></ol></div>`;
+      <li><a href="#short"><b>Post your short story</b></a>: give it a title, a short blurb and a tag, paste the whole story in one box, and leave <i>Enter it in the contest</i> ticked. That's it.</li>
+      <li>Already posted it? Enter it below. You can withdraw any time from your story's page.</li></ol></div>`;
     let enter = "";
     if (state === "open") {
       if (!me) enter = `<div class="panel"><h2>Enter a story</h2><p>Sign in to enter. New here? Signing in creates your free account.</p><a class="btn" href="#signin">Sign in to enter</a></div>`;
@@ -204,7 +206,7 @@
           ? `<form id="contestform" class="panel"><h2>Enter ${just ? "another" : "a"} story</h2><label>Your story<select id="contestpick">${mine.map((s) => `<option value="${s.id}" ${over(s) ? "disabled" : ""} ${s === firstOk ? "selected" : ""}>${esc(s.title)} (${s.words != null ? s.words.toLocaleString() + " words" : s.chapterCount + " ch"}${over(s) ? ", over the limit" : ""})</option>`).join("")}</select></label>
             ${mine.some(over) ? `<p class="warn">Stories over ${CONTEST.maxWords.toLocaleString()} words can't be entered. Trim it, or post a shorter piece as a new story.</p>` : ""}
             <p class="note">Post the whole story first, up to ${CONTEST.maxWords.toLocaleString()} words.</p><button class="btn" type="submit" ${firstOk ? "" : "disabled"}>Enter this story</button></form>`
-          : just ? "" : `<div class="panel"><h2>Enter a story</h2><p class="note">You don't have a posted story to enter yet. Follow steps 2 and 3 above.</p><a class="btn" href="#write">Start a story</a></div>`);
+          : just ? "" : `<div class="panel"><h2>Enter a story</h2><p class="note">You don't have a posted story to enter yet. Follow steps 2 and 3 above.</p><a class="btn" href="#short">Post a short story</a></div>`);
       }
     }
     const when = state === "soon" ? `Opens ${dayStr(CONTEST.opens)}` : state === "open" ? `Open now · entries close ${dayStr(CONTEST.closes)}` : `Closed · winners announced ${dayStr(CONTEST.results)}`;
@@ -337,6 +339,7 @@
     else if ((m = h.match(/^story-(.+)$/))) { job = story(m[1]); v = ""; }
     else if (/^import(-.+)?$/.test(h)) { v = "write"; job = importPage(h.slice(7) || null); }
     else if (h === "contest") { v = "contest"; job = contest(); }
+    else if (h === "short") { v = "write"; job = write(true); }
     else if (["library", "write", "signin", "adfree", "privacy", "stats", "suggest", "inbox", "updates"].includes(h)) { v = h; job = { library, write, signin, adfree, privacy, stats, suggest, inbox, updates }[h](); }
     else job = home();
     document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.v === v));
@@ -402,12 +405,26 @@
       bl.addEventListener("input", upd);
       bl.addEventListener("paste", (e) => { const t = (e.clipboardData || window.clipboardData)?.getData("text") || ""; const room = 400 - (bl.value.length - (bl.selectionEnd - bl.selectionStart));
         if (t.length > room) toast("Blurbs can be up to 400 characters. Yours was " + (t.length + bl.value.length - (bl.selectionEnd - bl.selectionStart)) + ", so it was cut short. Trim it, then check the end."); setTimeout(upd, 0); });
-      for (const [i] of TAGS.entries()) $("tg" + i).addEventListener("change", () => { $("tagerr").hidden = true; $("tagset").classList.remove("need"); }); }
+      for (const [i] of TAGS.entries()) $("tg" + i).addEventListener("change", () => { $("tagerr").hidden = true; $("tagset").classList.remove("need"); });
+      const words = (t) => t.split(/\s+/).filter(Boolean).length;
+      const isShort = () => sf.querySelector('input[name="smode"]:checked').value === "short";
+      sf.querySelectorAll('input[name="smode"]').forEach((r) => r.addEventListener("change", () => {
+        sf.querySelectorAll(".chips .chip").forEach((c) => c.classList.toggle("on", c.querySelector("input").checked));
+        $("shortbits").hidden = !isShort(); $("sgo").textContent = isShort() ? "Publish story" : "Create story"; }));
+      const sb = $("sbody"); sb.addEventListener("input", () => { const n = words(sb.value), over = n > CONTEST.maxWords;
+        $("sbodyn").textContent = n.toLocaleString() + " words" + (over && $("scontest") ? " · over the contest's " + CONTEST.maxWords.toLocaleString() : "");
+        if ($("scontest")){ $("scontest").disabled = over; if (over) $("scontest").checked = false; } }); }
     if (sf) sf.onsubmit = (e) => { e.preventDefault(); const tags = TAGS.filter((t, i) => $("tg" + i).checked); if (!tags.length) { toast("Pick at least one tag"); const ts = $("tagset"); $("tagerr").hidden = false; ts.classList.add("need"); ts.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-      busy(sf.querySelector("button"), async () => { const id = await DB.createStory({ title: $("stitle").value.trim(), blurb: $("sblurb").value.trim(), tags });
+      const short = sf.querySelector('input[name="smode"]:checked').value === "short", body = $("sbody").value.trim();
+      if (short && !body){ toast("Paste your story into the Story text box"); $("sbody").focus(); return; }
+      busy($("sgo"), async () => { const title = $("stitle").value.trim(), id = await DB.createStory({ title, blurb: $("sblurb").value.trim(), tags });
         const f = $("scover").files[0];
-        if (f) { try { await DB.setCover(id, f); } catch (err) { toast("Story created, but the cover didn't upload: " + err.message); render(); return; } }
-        toast("Story created. Now post chapter 1."); render(); }); };
+        if (f) { try { await DB.setCover(id, f); } catch (err) { toast("Story created, but the cover didn't upload: " + err.message); } }
+        if (!short){ toast("Story created. Now post chapter 1."); render(); return; }
+        await DB.addChapter(id, title, body, "", null);                              // a short story is a story with one chapter
+        let entered = false; if ($("scontest") && $("scontest").checked && !$("scontest").disabled){ try { await DB.setContestEntry(id, true); entered = true; } catch (err) { toast("Published, but it couldn't be entered in the contest: " + err.message); } }
+        if (entered) toast("Published and entered in the contest. Good luck!"); else toast("Your story is published.");
+        location.hash = "#story-" + id; }); };
     const chf = $("chform");
     if (chf && $("cstory")) chf.onsubmit = (e) => { e.preventDefault(); const id = $("cstory").value;
       busy(chf.querySelector("button"), async () => { const wv = $("cwhen").value; const when = wv ? new Date(wv) : null;

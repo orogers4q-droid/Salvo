@@ -199,3 +199,8 @@ footer a{color:inherit}
 fieldset.need{border-color:#e0573f;box-shadow:0 0 0 2px rgba(224,87,63,.25)}
 .note.err{color:#ff8a72;margin:4px 0 8px}
 .sugg .row{align-items:center;gap:8px;flex-wrap:wrap}
+/* new story: serial / short story switch */
+label.chip{display:inline-flex;align-items:center;gap:6px;margin:0 6px 8px 0;font-size:14px}
+label.chip input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+label.tick{display:flex;gap:8px;align-items:center;font-weight:600}
+label.tick input{width:auto;min-height:0}
