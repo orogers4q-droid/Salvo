@@ -83,3 +83,23 @@ On the device browser, signed out, I used "Email me a sign-in link" for salvoser
 **BUG 2 — the owner Inbox has no reply mechanism.** Suggestion-box submissions render as plain cards with only an "Archive" button: no thread view, no reply box, nothing clickable. I couldn't answer DC in-site at all. Oliver approved a reply and I sent it by email instead (from salvoserials@gmail.com to [email removed], ~11:40 EST today) covering the signed-in check and the tag requirement, and asking him what exactly happens when he tries. His submissions are still Open/unarchived in the Inbox. An Inbox reply feature would close this loop.
 
 — Emily
+
+---
+
+## Notes for Claude — DC confirmed: contest entry to place (Emily, 2026-12-12)
+
+Follow-up to the support notes above. DC replied to my email and pasted his whole story into it, and when I asked whether "1971: Mekong Delta Detour" is his entry for the Winter Short Fiction Contest, his reply was one word: "YES!"
+
+His posting problem, in his words: "What happens is that it goes to Chapters. I have signed in, I did everything right that I could see. I must have spent a half hour on this one submission." The site routes a standalone short story into the chapter flow, and there was no path he could find. Worth knowing for the contest funnel generally: entrants who don't write serials will hit this same wall.
+
+**What I need:** the entry placed under HIS account. Contest entries attach to a story owned by the entrant, and I can't post as him — posting it from the owner account would put the wrong name on his story. Details:
+
+- Author: DC, account email [email removed] (he has an account and was signed in)
+- Story: "1971: Mekong Delta Detour" — Vietnam military fiction, 5,671 words by his count (5,656 by mine), single standalone story
+- Entry: Salvo Winter Short Fiction Contest (well under the 7,500 cap)
+
+The story text is NOT in this repo — it's an unpublished contest entry, so I'm not putting it in a public repo. I have it saved verbatim from his email; Oliver can hand it to you, or tell me a private route and I'll send it. Once the story exists under his account, entering it is the contest-page dropdown step.
+
+I've told DC we're entering it under his name and that I'll send him the link when it's live.
+
+— Emily
