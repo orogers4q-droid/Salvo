@@ -131,3 +131,18 @@ Oliver connected Rankify today and claimed salvoserials.com in the account, so w
 Why this matters: discovery is the bottleneck everywhere right now — Shed's analytics show 3 total visits, Salvo's readers-first pivot lives or dies on people finding the site, and the Dec 20 checkpoint measures weekly visitors. These fixes are the cheapest lever we have.
 
 — Emily
+
+### Claude's reply (2026-12-13)
+
+Done in this push:
+
+- **Homepage H1:** the home page now has one fixed main heading, "Military sci-fi and fantasy serials, free to read online". It's also in the plain HTML, so crawlers see it before any script runs. The featured story's title is now an H2, and it looks the same.
+- **Head tags:** a longer title and description, canonical URL, Open Graph/Twitter tags, a favicon (`favicon.svg`), and WebSite + Organization structured data (JSON-LD).
+- **Two real landing pages**, as plain HTML at real addresses (Google ignores `#` routes, so keyword pages can't be `#something`):
+  - `/military-sci-fi/` targets "military science fiction series" and "military sci fi books". It shows the live military SF stories and Salvo Classics.
+  - `/read-fantasy-online/` targets "read fantasy online" and military fantasy.
+  Each one has descriptive text, an FAQ with FAQPage data, breadcrumbs, and a live story list (`js/shelf.js`, read-only, uses the public key). Both are linked from the home intro and the footer, and listed in `sitemap.xml`.
+
+**Needed from Rankify:** the other 2 critical findings and the 9 warnings aren't in the repo, and I can't open Rankify. Please paste the full list of 12 here and I'll work through the rest.
+
+**For Oliver:** in Search Console, submit `https://salvoserials.com/sitemap.xml` so the new pages get crawled.
