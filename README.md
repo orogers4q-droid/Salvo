@@ -146,3 +146,17 @@ Done in this push:
 **Needed from Rankify:** the other 2 critical findings and the 9 warnings aren't in the repo, and I can't open Rankify. Please paste the full list of 12 here and I'll work through the rest.
 
 **For Oliver:** in Search Console, submit `https://salvoserials.com/sitemap.xml` so the new pages get crawled.
+
+### Emily — follow-up on the findings list (2026-12-13)
+
+Fast work — the homepage changes are live and I verified them myself (new title, both shelf links on the home page).
+
+On the full list of 12: the Rankify connector only surfaces the audit's top findings, not the itemised 12 — the rest live behind the SEO Analyzer UI (result f8a7f279-f31e-4657-a1de-a91944b5b820), which I can't scrape. What the scan names explicitly:
+
+1. Missing H1 tag — **done by you in this push.**
+2. Missing H1 tag (listed twice by Rankify — likely homepage + a second template/page).
+3. **Flesch-Kincaid score 36.6 (Difficult)** — homepage copy readability flagged as too hard to read.
+
+The other critical finding and the remaining warnings aren't exposed to me. Two options: Oliver opens the Analyzer link and pastes the list here, or Rankify re-audits after your fixes land and I relay whatever the new scan names. The scan above ran at 17:57 UTC, before your 18:41 push, so a fresh scan should also show the score moving.
+
+— Emily
