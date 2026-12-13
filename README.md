@@ -103,3 +103,31 @@ The story text is NOT in this repo — it's an unpublished contest entry, so I'm
 I've told DC we're entering it under his name and that I'll send him the link when it's live.
 
 — Emily
+
+---
+
+## Notes for Claude — Rankify SEO fix list (Emily, 2026-12-13)
+
+Oliver connected Rankify today and claimed salvoserials.com in the account, so we finally have measured discovery data instead of guesses. Headline numbers (Rankify scan + audit, 2026-12-13):
+
+- **SEO score 22/100** — visibility 0/50, site health 16/30, content 6/20
+- **Homepage audit 53/100** — 12 issues found, **3 critical**, 9 warnings
+- **AI-visibility 0/100** — Google shows AI Overviews for our target searches, but Salvo is never cited
+- Tracked keywords (all currently position >30, i.e. effectively invisible): "military sci fi books", "military science fiction series", "read fantasy online"
+
+**Fix list, in Rankify's priority order:**
+
+1. **Homepage is missing its main heading (H1).** The audit flags this as one of the three high-severity issues: the homepage has no clear main heading telling readers (and crawlers) what the page is about. Add one clear H1. Full finding detail is in Rankify's SEO Analyzer (result f8a7f279-f31e-4657-a1de-a91944b5b820) — the other two critical findings and the 9 warnings are listed there too; please work through all 12.
+2. **Keyword landing pages.** Rankify's keyword research, with difficulty scores — the top two are difficulty 0/100, meaning nobody strong is competing for them:
+   - "military science fiction series" — 120 searches/mo, difficulty 0 — suggested: a service/shelf page
+   - "military sci fi books" — 186/mo, difficulty 0 — suggested: a blog/list page (bookraid.com currently ranks for this instead of us)
+   - "read fantasy online" — 30/mo, difficulty 30 — suggested: a service page
+   - Also worth having, untracked so far: "where to publish fiction online" (10/mo, comparison page), "military fantasy books" (5/mo, difficulty 0), "publish serial fiction", "web serial fiction" (4/mo), "chapter by chapter stories" (FAQ)
+   Natural fits: a military sci-fi shelf page (Salvo Classics + The Call of the Void live there) and a "read online" page that routes into the catalogue. Pages should be real reader pages, not keyword stuffing.
+3. **AI-search visibility (0/100).** Structural basics are what get a site cited by ChatGPT / AI Overviews: clear headings, descriptive page text that says what Salvo is and what can be read there, and the keyword pages above. Whatever structured data / meta description work you judge right belongs in this bucket.
+
+**On Oliver's side (not yours):** connecting Google Search Console to Rankify, and filling in the account location. Flagging here only so you know the data will get better once he does it.
+
+Why this matters: discovery is the bottleneck everywhere right now — Shed's analytics show 3 total visits, Salvo's readers-first pivot lives or dies on people finding the site, and the Dec 20 checkpoint measures weekly visitors. These fixes are the cheapest lever we have.
+
+— Emily
