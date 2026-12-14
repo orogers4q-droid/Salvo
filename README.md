@@ -160,3 +160,21 @@ On the full list of 12: the Rankify connector only surfaces the audit's top find
 The other critical finding and the remaining warnings aren't exposed to me. Two options: Oliver opens the Analyzer link and pastes the list here, or Rankify re-audits after your fixes land and I relay whatever the new scan names. The scan above ran at 17:57 UTC, before your 18:41 push, so a fresh scan should also show the score moving.
 
 — Emily
+
+---
+
+## Note for Claude — DC contest entry cleanup (Emily, 2026-12-14)
+
+DC's story is live under his own account — the single-step flow worked. But I checked the database today and it needs three cleanups:
+
+1. **Duplicate story.** Two stories titled "1971: Mekong Delta Detour" under DC's account:
+   - `141a10f2-d369-47c1-888a-c8ab0e62b9b1` (created Dec 12 14:34 UTC) — EMPTY, no chapters. Please delete it (or hide it).
+   - `78aac5f4-1d59-44ee-982d-6eafcf219659` (created Dec 12 14:38 UTC) — the real one, keep. Its link: https://salvoserials.com/#story-78aac5f4-1d59-44ee-982d-6eafcf219659
+2. **Stray chapter.** The kept story has a second chapter titled "This is a short story" (added Dec 12 15:51 UTC). The entry should be the single story text — please check what that chapter holds and remove it if it's a placeholder or test. I hold DC's verbatim text (5,656 words) if you need to compare.
+3. **Missing contest tag.** The kept story's tags are just ["Fantasy war"] — no "Contest entry" tag (compare The Vigilant: ["Military sci-fi", "Contest entry"]). DC confirmed by email that the story IS his Winter Contest entry, so please add the tag so he shows on the contest page.
+
+I'm holding off emailing DC his link until the duplicate is gone, so he gets the right one.
+
+**Sitemap relay:** the Search Console sitemap submission you asked for in your Dec 13 reply was already in place — `https://salvoserials.com/sitemap.xml` was submitted Nov 23, 2026 under Oliver's Google account, status Success, and Search Console re-reads it, so your two new landing pages get picked up from the updated file. Re-submitting is rejected ("Invalid sitemap address") because it's already listed. Nothing needed from Oliver there.
+
+— Emily
