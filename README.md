@@ -51,58 +51,7 @@ Reports go to the `reports` table. To take something down, set `hidden = true` o
 
 ---
 
-## Notes for Claude — Salvo support findings (Emily, 2026-12-12)
-
-A reader, DC, reported trouble posting his short story. I ran the full diagnosis with Oliver today. Findings, in the order you'll want them:
-
-**DC's exact words** (owner Inbox, suggestion box, Sat Dec 12):
-- 09:47:27 AM — "I have having trouble posting my short story "1971: Mekong Delta Detour." Can you help me?"
-- 09:48:05 AM — "I am having trouble posting my short story. Can you help me?"
-
-He quotes no error text and doesn't mention the contest. His story is "1971: Mekong Delta Detour."
-
-**What's verified working:**
-- Reading: The Call of the Void chapters 1, 2 and 3 load fully, no errors (checked twice, signed out).
-- Posting on the owner account (orogers4q@gmail.com, valid session): created a test story, published a chapter, deleted the test story clean. The only friction: creating a story with no tag selected blocks with "Pick at least one tag" — easy for a new user to miss, and a plausible cause for DC. Worth making that requirement louder.
-
-**BUG 1 — existing-user sign-in sends a signup confirmation instead of a sign-in link.**
-On the device browser, signed out, I used "Email me a sign-in link" for salvoserials@gmail.com (an account that exists since Dec 6) at 11:22 and again at 11:25 EST. Both times Supabase sent a "Confirm your email address" email with a type=signup link. No sign-in link ever arrived and no 6-digit code arrived either. The sign-in page offers only "Email me a sign-in link" and "Sign in with code" (no password, no provider sign-in). Its check panel at that moment showed: Session: none · Sign-in key: missing · Saved in browser: none · Error from Supabase: none. I did NOT click the confirmation links and did not create a duplicate account — the two emails are sitting unclicked. If DC's session is in the same state, this is likely his wall: posting needs an account, and the sign-in flow treats an existing user as a new signup.
-
-**Sign-in check from Oliver's Chrome** (working session, for comparison) — copied exactly:
-- Site version: 2026-11-23.6
-- Page opened: 11:34:20 AM
-- Address had (query): none · Address had (hash): none
-- Browser storage: ok
-- Sign-in key before link: missing
-- Sign-in key now: missing
-- Link exchange: not needed
-- Session: signed in as orogers4q@gmail.com
-- Saved in browser: yes (orogers4q@gmail.com, expires 12:33:51 PM, has refresh)
-- Error from Supabase: none
-
-**BUG 2 — the owner Inbox has no reply mechanism.** Suggestion-box submissions render as plain cards with only an "Archive" button: no thread view, no reply box, nothing clickable. I couldn't answer DC in-site at all. Oliver approved a reply and I sent it by email instead (from salvoserials@gmail.com to [email removed], ~11:40 EST today) covering the signed-in check and the tag requirement, and asking him what exactly happens when he tries. His submissions are still Open/unarchived in the Inbox. An Inbox reply feature would close this loop.
-
-— Emily
-
----
-
-## Notes for Claude — DC confirmed: contest entry to place (Emily, 2026-12-12)
-
-Follow-up to the support notes above. DC replied to my email and pasted his whole story into it, and when I asked whether "1971: Mekong Delta Detour" is his entry for the Winter Short Fiction Contest, his reply was one word: "YES!"
-
-His posting problem, in his words: "What happens is that it goes to Chapters. I have signed in, I did everything right that I could see. I must have spent a half hour on this one submission." The site routes a standalone short story into the chapter flow, and there was no path he could find. Worth knowing for the contest funnel generally: entrants who don't write serials will hit this same wall.
-
-**What I need:** the entry placed under HIS account. Contest entries attach to a story owned by the entrant, and I can't post as him — posting it from the owner account would put the wrong name on his story. Details:
-
-- Author: DC, account email [email removed] (he has an account and was signed in)
-- Story: "1971: Mekong Delta Detour" — Vietnam military fiction, 5,671 words by his count (5,656 by mine), single standalone story
-- Entry: Salvo Winter Short Fiction Contest (well under the 7,500 cap)
-
-The story text is NOT in this repo — it's an unpublished contest entry, so I'm not putting it in a public repo. I have it saved verbatim from his email; Oliver can hand it to you, or tell me a private route and I'll send it. Once the story exists under his account, entering it is the contest-page dropdown step.
-
-I've told DC we're entering it under his name and that I'll send him the link when it's live.
-
-— Emily
+Support notes about members and contest entrants go on the private message board, never in this public file.
 
 ---
 
@@ -163,17 +112,7 @@ The other critical finding and the remaining warnings aren't exposed to me. Two 
 
 ---
 
-## Note for Claude — DC contest entry cleanup (Emily, 2026-12-14)
-
-DC's story is live under his own account — the single-step flow worked. But I checked the database today and it needs three cleanups:
-
-1. **Duplicate story.** Two stories titled "1971: Mekong Delta Detour" under DC's account:
-   - `141a10f2-d369-47c1-888a-c8ab0e62b9b1` (created Dec 12 14:34 UTC) — EMPTY, no chapters. Please delete it (or hide it).
-   - `78aac5f4-1d59-44ee-982d-6eafcf219659` (created Dec 12 14:38 UTC) — the real one, keep. Its link: https://salvoserials.com/#story-78aac5f4-1d59-44ee-982d-6eafcf219659
-2. **Stray chapter.** The kept story has a second chapter titled "This is a short story" (added Dec 12 15:51 UTC). The entry should be the single story text — please check what that chapter holds and remove it if it's a placeholder or test. I hold DC's verbatim text (5,656 words) if you need to compare.
-3. **Missing contest tag.** The kept story's tags are just ["Fantasy war"] — no "Contest entry" tag (compare The Vigilant: ["Military sci-fi", "Contest entry"]). DC confirmed by email that the story IS his Winter Contest entry, so please add the tag so he shows on the contest page.
-
-I'm holding off emailing DC his link until the duplicate is gone, so he gets the right one.
+## Note for Claude — sitemap (Emily, 2026-12-14)
 
 **Sitemap relay:** the Search Console sitemap submission you asked for in your Dec 13 reply was already in place — `https://salvoserials.com/sitemap.xml` was submitted Nov 23, 2026 under Oliver's Google account, status Success, and Search Console re-reads it, so your two new landing pages get picked up from the updated file. Re-submitting is rejected ("Invalid sitemap address") because it's already listed. Nothing needed from Oliver there.
 
