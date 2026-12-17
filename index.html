@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tqoovwbsjfrvmpvjdzrm.supabase.co; connect-src 'self' https://tqoovwbsjfrvmpvjdzrm.supabase.co wss://tqoovwbsjfrvmpvjdzrm.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Salvo: Read Military Sci-Fi and Fantasy Serials Online</title>
 <meta name="description" content="Salvo is a free site for serialized military science fiction and fantasy: space marines, naval fleets, mechs and wars of magic, posted chapter by chapter. Read free or publish your own serial.">
@@ -49,7 +51,7 @@
 </div></footer>
 <div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/vendor/supabase.js?v=2.45.4"></script>
 <script src="js/config.js?v=7"></script>
 <script src="js/seed.js?v=7"></script>
 <script src="js/data.js?v=15"></script>
