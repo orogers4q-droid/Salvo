@@ -212,3 +212,4 @@ label.tick input{width:auto;min-height:0}
 .prose{max-width:70ch}.prose h2{font-size:26px;margin:1.4em 0 .4em}.prose p,.prose li{font-size:17px}
 .faq dt{font-weight:700;margin-top:14px}.faq dd{margin:4px 0 0}
 .shelfnote{color:var(--mute)}
+.tag.ai{background:#1f3a4d;color:#cfe6f5;border:1px solid #3d6680}

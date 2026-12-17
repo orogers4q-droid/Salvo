@@ -4,6 +4,9 @@
   // The tag that marks a story as a contest entry (shared with app.js via window.SALVO_CONTEST_TAG).
   const CONTEST_TAG = "Contest entry";
   window.SALVO_CONTEST_TAG = CONTEST_TAG;
+  // The label authors add when an AI tool wrote or rewrote part of a story (see the Terms).
+  const AI_TAG = "AI-assisted";
+  window.SALVO_AI_TAG = AI_TAG;
   const cfg = window.SALVO_CONFIG || {};
   const live = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
   const words = (t) => (t.trim().match(/\S+/g) || []).length;
@@ -98,8 +101,9 @@
       async setFeatured(id) { U.featured = id || null; save(); },
       async classics() { return { ...(U.classics || {}) }; },
       async setClassic(id, credit) { U.classics = U.classics || {}; if (credit) U.classics[id] = credit; else delete U.classics[id]; save(); },
-      async setContestEntry(id, on) { const s = U.mine.find((x) => x.id === id); if (!s) throw new Error("Only your own stories.");
-        s.tags = (s.tags || []).filter((t) => t !== CONTEST_TAG); if (on) s.tags.push(CONTEST_TAG); save(); },
+      async setTag(id, tag, on) { const s = U.mine.find((x) => x.id === id); if (!s) throw new Error("Only your own stories.");
+        s.tags = (s.tags || []).filter((t) => t !== tag); if (on) s.tags.push(tag); save(); },
+      async setContestEntry(id, on) { return this.setTag(id, CONTEST_TAG, on); },
       async sendSuggestion(body, contact, page) { U.sugg = U.sugg || []; U.sugg.unshift({ id: "g" + Date.now(), body, contact, page, from: U.me.pen || "You", status: "new", at: new Date().toISOString() }); save(); },
       async inbox() { return (U.sugg || []).map((x) => ({ ...x })); },
       async setSuggestion(id, status) { const x = (U.sugg || []).find((g) => g.id === id); if (x) { x.status = status; save(); } },
@@ -395,15 +399,16 @@
         // No updated_at here: the column has a default, and the live table's schema cache didn't list it.
         ok(await sb.from("site_settings").upsert({ key: "classics", value: JSON.stringify(map) }));
       },
-      // Contest entries are a tag on the author's own story, so authors can enter and withdraw themselves.
-      async setContestEntry(id, on) {
+      // Contest entries and the AI-assisted label are tags on the author's own story, so authors set them themselves.
+      async setTag(id, tag, on) {
         const u = need();
         const cur = ok(await sb.from("stories").select("tags").eq("id", id).eq("author_id", u.id).maybeSingle());
-        if (!cur) throw new Error("Only your own stories can be entered.");
-        const tags = (cur.tags || []).filter((t) => t !== CONTEST_TAG);
-        if (on) tags.push(CONTEST_TAG);
+        if (!cur) throw new Error("Only your own stories can be changed.");
+        const tags = (cur.tags || []).filter((t) => t !== tag);
+        if (on) tags.push(tag);
         ok(await sb.from("stories").update({ tags }).eq("id", id).eq("author_id", u.id));
       },
+      async setContestEntry(id, on) { return this.setTag(id, CONTEST_TAG, on); },
       async sendSuggestion(body, contact, page) {
         const res = await sb.from("suggestions").insert({ user_id: me ? me.id : null, body, contact: contact || null, page: page || null });
         if (res.error) throw new Error(/suggestions/.test(res.error.message) && /exist|schema cache/.test(res.error.message) ? "The suggestion box isn't switched on yet. Please try again soon." : res.error.message);

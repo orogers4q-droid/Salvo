@@ -1,4 +1,4 @@
-// Salvo front end: hash routes (#home, #story-ID, #read-ID-N, #library, #write, #import, #import-ID, #contest, #signin, #adfree, #privacy).
+// Salvo front end: hash routes (#home, #story-ID, #read-ID-N, #library, #write, #import, #import-ID, #contest, #signin, #adfree, #privacy, #terms).
 (function () {
   // --- Short-fiction contest. Edit the dates and prizes here; the contest page and banner follow. ---
   const CONTEST = {
@@ -8,6 +8,7 @@
     prizes: ["$100", "$50", "$25"],
   };
   const CONTEST_TAG = window.SALVO_CONTEST_TAG || "Contest entry";
+  const AI_TAG = window.SALVO_AI_TAG || "AI-assisted";
   const dayStr = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
   const contestState = () => { const now = Date.now(); if (now < +new Date(CONTEST.opens + "T00:00:00")) return "soon"; if (now <= +new Date(CONTEST.closes + "T23:59:59")) return "open"; return "closed"; };
 
@@ -50,7 +51,7 @@
     const g = "g" + st.id;
     return `<svg class="cover" viewBox="0 0 300 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Cover art for ${esc(st.title)}"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[0]}"/><stop offset="1" stop-color="${p[2]}"/></linearGradient><radialGradient id="${g}p" cx=".35" cy=".2" r=".9"><stop offset="0" stop-color="${p[2]}"/><stop offset="1" stop-color="${p[0]}"/></radialGradient><path id="sh${st.id}" d="M0-14 L6 6 L0 3 L-6 6Z" fill="${p[1]}" stroke="#000" stroke-opacity=".35"/></defs><rect width="300" height="400" fill="url(#${g})"/>${stars}<circle cx="150" cy="560" r="290" fill="url(#${g}p)"/><path d="M-140 560a290 290 0 0 1 580 0" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><path d="M0 340 L60 318 L110 332 L170 305 L230 326 L300 312 L300 400 L0 400Z" fill="#000" opacity=".35"/>${ships}<rect y="372" width="300" height="28" fill="#000" opacity=".25"/><text x="14" y="391" fill="#fff" font-family="Barlow,sans-serif" font-size="13" font-weight="700">${esc((st.tags[0] || "Serial").toUpperCase())}</text></svg>`;
   }
-  const tagHtml = (st) => `<div class="tags">${st.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>`;
+  const tagHtml = (st) => `<div class="tags">${st.tags.map((t) => `<span class="tag${t === AI_TAG ? " ai" : ""}"${t === AI_TAG ? ' title="The author used an AI tool to write or rewrite part of this story"' : ""}>${esc(t)}</span>`).join("")}</div>`;
   const item = (st) => `<a class="item" href="#story-${st.id}">${cover(st)}<div><h3>${esc(st.title)}</h3><div class="meta">${esc(st.author)} · ${st.chapterCount} ch · updated ${ago(st.ago)}${st.rating != null && st.ratingCount ? " · ★ " + (+st.rating).toFixed(1) : ""}</div>${tagHtml(st)}</div></a>`;
   const ad = () => `<div class="ad"><strong>Advertisement</strong>Ad space · <a href="#adfree">Remove ads</a></div>`;
   const signInFirst = (what) => `<section class="band"><div class="wrap signin">${H1("Sign in to " + what)}<p>It's free. We'll email you a link, no password needed.</p><a class="btn" href="#signin">Sign in</a></div></section>`;
@@ -124,7 +125,7 @@
     }
     return `<section class="band"><div class="wrap sgrid">${cover(st)}<div><h1 class="page">${esc(st.title)}</h1><div class="meta">by ${esc(st.author)} · ${k(st.followers)} followers · ${storyWords(st).toLocaleString()} words · updated ${ago(st.ago)}${ratingLine}</div>${st.classic ? `<p class="note classicnote"><span class="pill classic">Classic</span> A public-domain work by ${esc(st.classic)}, posted by Salvo for new readers to enjoy.</p>` : ""}${tagHtml(st)}<p class="blurb">${esc(st.blurb)}</p>
     ${rateBox}
-    <div class="row gap">${pub.length ? `<a class="btn" href="#read-${st.id}-${next}">${last ? "Continue, chapter " + next : "Read chapter 1"}</a>` : ""}<button class="btn ghost" id="follow">${fol ? "Following" : "Follow"}</button>${support}${me && me.admin && DB.setFeatured ? (isFeat ? `<span class="pill feat">Featured on home page</span><button class="btn ghost" id="unfeature">Back to my book</button>` : `<button class="btn ghost" id="feature" data-id="${st.id}">Feature on home page</button>`) : ""}${me && me.admin && DB.setClassic ? (st.classic ? `<button class="btn ghost" id="unclassic" data-id="${st.id}">Remove from Classics</button>` : `<button class="btn ghost" id="mkclassic" data-id="${st.id}">Mark as classic</button>`) : ""}${st.mine && !st.classic && st.chapters.length && DB.setContestEntry && contestState() === "open" ? (st.tags.includes(CONTEST_TAG) ? `<button class="btn ghost" id="contestout" data-id="${st.id}">Withdraw from contest</button>` : storyWords(st) > CONTEST.maxWords ? `<button class="btn ghost" disabled title="The contest limit is ${CONTEST.maxWords.toLocaleString()} words">Too long for the contest</button>` : `<button class="btn ghost" id="contestin" data-id="${st.id}">Enter the contest</button>`) : ""}${st.mine && DB.deleteStory ? `<button class="btn ghost danger" id="delstory" data-id="${st.id}">Delete story</button>` : ""}${st.mine ? `<a class="btn ghost" href="#write">Post a chapter</a><a class="btn ghost" href="#import-${st.id}">Import chapters</a><label class="btn ghost filebtn">${st.coverUrl ? "Change cover" : "Add a cover"}<input type="file" id="coverfile" accept="image/*" data-id="${st.id}"></label>` : `<button class="btn ghost" data-report="story" data-id="${st.id}">Report</button>`}</div>
+    <div class="row gap">${pub.length ? `<a class="btn" href="#read-${st.id}-${next}">${last ? "Continue, chapter " + next : "Read chapter 1"}</a>` : ""}<button class="btn ghost" id="follow">${fol ? "Following" : "Follow"}</button>${support}${me && me.admin && DB.setFeatured ? (isFeat ? `<span class="pill feat">Featured on home page</span><button class="btn ghost" id="unfeature">Back to my book</button>` : `<button class="btn ghost" id="feature" data-id="${st.id}">Feature on home page</button>`) : ""}${me && me.admin && DB.setClassic ? (st.classic ? `<button class="btn ghost" id="unclassic" data-id="${st.id}">Remove from Classics</button>` : `<button class="btn ghost" id="mkclassic" data-id="${st.id}">Mark as classic</button>`) : ""}${st.mine && !st.classic && st.chapters.length && DB.setContestEntry && contestState() === "open" ? (st.tags.includes(CONTEST_TAG) ? `<button class="btn ghost" id="contestout" data-id="${st.id}">Withdraw from contest</button>` : storyWords(st) > CONTEST.maxWords ? `<button class="btn ghost" disabled title="The contest limit is ${CONTEST.maxWords.toLocaleString()} words">Too long for the contest</button>` : `<button class="btn ghost" id="contestin" data-id="${st.id}">Enter the contest</button>`) : ""}${st.mine && !st.classic && DB.setTag ? `<button class="btn ghost" id="aitoggle" data-id="${st.id}" data-on="${st.tags.includes(AI_TAG) ? "1" : ""}">${st.tags.includes(AI_TAG) ? "Remove AI-assisted label" : "Mark as AI-assisted"}</button>` : ""}${st.mine && DB.deleteStory ? `<button class="btn ghost danger" id="delstory" data-id="${st.id}">Delete story</button>` : ""}${st.mine ? `<a class="btn ghost" href="#write">Post a chapter</a><a class="btn ghost" href="#import-${st.id}">Import chapters</a><label class="btn ghost filebtn">${st.coverUrl ? "Change cover" : "Add a cover"}<input type="file" id="coverfile" accept="image/*" data-id="${st.id}"></label>` : `<button class="btn ghost" data-report="story" data-id="${st.id}">Report</button>`}</div>
     ${st.mine && st.chapters.some((c) => c.views != null) ? `<p class="meta">Views are visible to you only. Total: ${k(st.chapters.reduce((a, c) => a + (c.views || 0), 0))}</p>` : ""}
     ${supportForm}
     <h2>Chapters</h2>${st.chapters.map((c) => `<a class="chap ${sched[c.n] ? "sched" : ""}" href="#read-${st.id}-${c.n}"><span>${c.n}. ${esc(c.title)}${sched[c.n] ? ` <span class="pill">Scheduled · ${esc(fmtWhen(sched[c.n]))}</span>` : c.n <= last ? ' <span class="meta">· read</span>' : ""}</span><span class="meta num">${c.views != null && !sched[c.n] ? k(c.views) + " views · " : ""}${Math.max(1, Math.round(c.words / 230))} min</span></a>`).join("") || '<p class="note">No chapters yet.</p>'}
@@ -173,7 +174,7 @@
     if (!me.pen) return `<section class="band"><div class="wrap signin">${H1("Choose a pen name")}<form id="pform"><label>Pen name<input id="pen" required minlength="2" maxlength="40"></label><p class="note">Readers see this on your stories and comments.</p><button class="btn" type="submit">Save</button></form></div></section>`;
     const mine = await DB.myStories();
     return `<section class="band"><div class="wrap">${H1("Author dashboard")}<p class="meta">Writing as ${esc(me.pen)} · <a href="#signin">Change pen name</a></p><p class="note rights"><b>You keep all rights to your work.</b> Salvo only gets permission to show it here, and you can take it down whenever you like.</p><div class="two">
-    <form id="sform"><h2>New story</h2><div class="chips" role="radiogroup" aria-label="What are you posting?"><label class="chip ${short ? "" : "on"}"><input type="radio" name="smode" value="serial" ${short ? "" : "checked"}> A serial (chapters)</label><label class="chip ${short ? "on" : ""}"><input type="radio" name="smode" value="short" ${short ? "checked" : ""}> A short story (one piece)</label></div><label>Title<input id="stitle" required maxlength="80"></label><label>Blurb <span class="meta" id="sblurbn">0 / 400</span><textarea id="sblurb" class="short" required maxlength="400"></textarea></label><label>Cover image <span class="meta">(optional, you can add or change it later)</span><input type="file" id="scover" accept="image/*"></label><fieldset id="tagset"><legend>Tags <span class="meta">(pick at least one)</span></legend><p class="note err" id="tagerr" hidden>Pick at least one tag so readers can find your story.</p><div class="checks">${TAGS.map((t, i) => `<label><input type="checkbox" value="${esc(t)}" id="tg${i}"> ${esc(t)}</label>`).join("")}</div></fieldset><div id="shortbits" ${short ? "" : "hidden"}><label>Story text <span class="meta" id="sbodyn">0 words</span><textarea id="sbody" class="tall" maxlength="100000" placeholder="Paste or type your whole story here. Leave a blank line between paragraphs."></textarea></label>
+    <form id="sform"><h2>New story</h2><div class="chips" role="radiogroup" aria-label="What are you posting?"><label class="chip ${short ? "" : "on"}"><input type="radio" name="smode" value="serial" ${short ? "" : "checked"}> A serial (chapters)</label><label class="chip ${short ? "on" : ""}"><input type="radio" name="smode" value="short" ${short ? "checked" : ""}> A short story (one piece)</label></div><label>Title<input id="stitle" required maxlength="80"></label><label>Blurb <span class="meta" id="sblurbn">0 / 400</span><textarea id="sblurb" class="short" required maxlength="400"></textarea></label><label>Cover image <span class="meta">(optional, you can add or change it later)</span><input type="file" id="scover" accept="image/*"></label><fieldset id="tagset"><legend>Tags <span class="meta">(pick at least one)</span></legend><p class="note err" id="tagerr" hidden>Pick at least one tag so readers can find your story.</p><div class="checks">${TAGS.map((t, i) => `<label><input type="checkbox" value="${esc(t)}" id="tg${i}"> ${esc(t)}</label>`).join("")}</div></fieldset><label class="tick"><input type="checkbox" id="sai"> <b>AI-assisted</b> <span class="meta">Tick this if an AI tool wrote or rewrote any of the story's text (more than spelling and grammar fixes). It adds an "AI-assisted" label. See the <a href="#terms" target="_blank">Terms</a>.</span></label><div id="shortbits" ${short ? "" : "hidden"}><label>Story text <span class="meta" id="sbodyn">0 words</span><textarea id="sbody" class="tall" maxlength="100000" placeholder="Paste or type your whole story here. Leave a blank line between paragraphs."></textarea></label>
       ${contestState() === "open" ? `<label class="tick"><input type="checkbox" id="scontest" checked> Enter it in the ${esc(CONTEST.name)} <span class="meta">(up to ${CONTEST.maxWords.toLocaleString()} words)</span></label>` : ""}</div>
     <button class="btn" type="submit" id="sgo">${short ? "Publish story" : "Create story"}</button></form>
     <form id="chform"><h2>Post a chapter</h2>${mine.length ? `<p class="note"><b>Already written it?</b> <a href="#import">Import a whole book</a> from a Word file or pasted text, and Salvo splits it into chapters for you.</p><label>Story<select id="cstory">${mine.map((s) => `<option value="${s.id}">${esc(s.title)}</option>`).join("")}</select></label><label>Chapter title<input id="ctitle" required maxlength="100"></label><label>Chapter text<textarea id="cbody" class="tall" required maxlength="100000"></textarea></label><label>Publish at <span class="meta">(optional, leave empty to publish now)</span><input id="cwhen" type="datetime-local"></label><p class="note">Leave a blank line between paragraphs.</p><label>Author's note <span class="meta">(optional, shown after the chapter)</span><textarea id="cnote" class="short" maxlength="5000" placeholder="Thanks for reading! Next chapter Friday."></textarea></label><button class="btn" type="submit">Publish chapter</button>
@@ -215,11 +216,17 @@
     <p class="lede">Write a short story of military sci-fi or military fantasy: a last stand, a boarding action, a siege, a war of magic. Up to ${CONTEST.maxWords.toLocaleString()} words. The best three win cash, and every entry gets read.</p>
     <div class="panel"><h2>Prizes</h2><ul>${CONTEST.prizes.map((p, i) => `<li><b>${["First", "Second", "Third"][i] || "Prize"}:</b> ${esc(p)} and a spot on Salvo's home page</li>`).join("")}<li><b>Winning stories are published on Salvo</b> and featured on the home page.</li><li>With the winners' permission, the top stories also go into a free Salvo anthology.</li></ul></div>
     <div class="panel"><h2>Rules</h2><ul>
+      <li><b>Who can enter:</b> anyone 13 or older with a Salvo account, wherever PayPal can pay them. The contest is void where prohibited or restricted by law.</li>
+      <li><b>Who can't win:</b> Salvo's owner, anyone who helps run Salvo, and their immediate families and households. A story of theirs may appear under Entries as a showcase, but it isn't eligible for a prize.</li>
       <li>One original, complete story per author, written by you. No AI-generated text.</li>
       <li>Military sci-fi or military fantasy, up to ${CONTEST.maxWords.toLocaleString()} words, posted on Salvo between ${dayStr(CONTEST.opens)} and ${dayStr(CONTEST.closes)}. It can be posted elsewhere too.</li>
-      <li><b>You keep all rights.</b> Entering only lets Salvo show your story here.</li>
-      <li>Free to enter. Judged by Salvo for story, craft and how well it fits the genre; reader ratings break ties.</li>
-      <li>Winners are announced ${dayStr(CONTEST.results)}. Cash prizes are paid by PayPal to winners 18 or older.</li>
+      <li><b>You keep all rights.</b> Entering only lets Salvo show your story here. The anthology only includes a story if its author gives separate written permission after the results; entering doesn't count as permission.</li>
+      <li><b>Judging:</b> free to enter. Salvo's owner judges every eligible entry for story, craft and how well it fits the genre. The judge's decisions are final.</li>
+      <li><b>Ties:</b> the story with the higher average reader rating places higher. If they're still tied, the two prizes are added together and split equally.</li>
+      <li><b>Too few entries:</b> if there are fewer eligible entries than prizes, only that many prizes are awarded. Salvo may also extend the closing date once, by up to 30 days, announced on this page.</li>
+      <li><b>Prizes:</b> winners are announced ${dayStr(CONTEST.results)}. Cash prizes are paid by PayPal. If a winner is under 18, they keep the title and the home-page spot, and the cash goes to their parent or legal guardian's PayPal with that adult's permission.</li>
+      <li><b>Taxes</b> on a prize are the winner's responsibility.</li>
+      <li>Salvo may disqualify an entry that breaks these rules or the <a href="#terms">Terms of Service</a>.</li>
     </ul></div>
     ${state !== "closed" ? howto : ""}
     ${enter}
@@ -265,7 +272,7 @@
   }
 
   async function privacy() {
-    return `<section class="band"><div class="wrap narrow">${H1("Privacy Policy")}<p class="meta">Last updated: December 8, 2026</p>
+    return `<section class="band"><div class="wrap narrow">${H1("Privacy Policy")}<p class="meta">Last updated: December 17, 2026</p>
     <p class="blurb">Salvo is a small, independent site for reading and publishing serial fiction, run by Oliver Rogers. This page explains, in plain language, what information the site keeps, why, and what you can do about it. Questions: email <b>salvoserials@gmail.com</b>.</p>
     <h2>What we collect</h2>
     <p><b>Your account.</b> When you sign up, we store your email address and the date you joined. Salvo signs you in with an emailed link — there is no password. We also record when you last signed in, so the site can show basic account activity to the site owner.</p>
@@ -276,7 +283,7 @@
     <h2>What we don't do</h2>
     <p>We do <b>not</b> sell your information. Ever. We run <b>no</b> advertising trackers and <b>no</b> third-party analytics. Nobody is following you around the web on our behalf. We do not build profiles of readers for advertisers or anyone else.</p>
     <h2>Who handles the data</h2>
-    <p>Salvo runs on services that process data on our behalf: <b>Supabase</b> hosts the account database and sign-in system; <b>GitHub Pages</b> hosts the website itself; <b>Resend</b> sends the sign-in emails. These providers only handle the data needed to do their job for the site.</p>
+    <p>Salvo runs on services that process data on our behalf: <b>Supabase</b> hosts the account database and sign-in system; <b>GitHub Pages</b> hosts the website itself; <b>Resend</b> sends the sign-in emails. These providers only handle the data needed to do their job for the site. Salvo's fonts and code libraries are served from Salvo itself, so pages don't load anything from other companies' servers (such as Google Fonts or a code CDN).</p>
     <h2>Why we keep it</h2>
     <p>Only to run Salvo: sign you in, show your library and reading progress, display what you publish, moderate the site, and answer your messages. That is the whole list.</p>
     <h2>Your choices</h2>
@@ -287,6 +294,44 @@
     <p>Salvo is not intended for children under 13, and accounts are for readers and writers 13 and older.</p>
     <h2>Changes to this policy</h2>
     <p>If this policy changes, the new version will be posted on this page with a fresh date at the top. If a change is significant, we will note it on the site.</p>
+    </div></section>`;
+  }
+  async function terms() {
+    return `<section class="band"><div class="wrap narrow">${H1("Terms of Service")}<p class="meta">Last updated: December 17, 2026</p>
+    <p>Salvo is a small, independent site for reading and publishing serial fiction, run by Oliver Rogers. By using Salvo you agree to these terms. They're written in plain language; if anything is unclear, email <a href="mailto:salvoserials@gmail.com">salvoserials@gmail.com</a>.</p>
+    <h2>Who can use Salvo</h2>
+    <p>Anyone can read Salvo without an account. To post, comment, rate, review or follow stories you need an account, and you must be <b>13 or older</b>. If you're under 18, you need a parent or guardian's permission. If we learn that an account belongs to someone under 13, we'll close it and remove everything it posted.</p>
+    <h2>Your account</h2>
+    <p>One account per person. You sign in with a link sent to your email, so keep your email account secure: anyone who can read your email can sign in as you. You're responsible for what's posted from your account. Your pen name must not impersonate another person.</p>
+    <h2>Your work</h2>
+    <p><b>You keep all rights to everything you post.</b> By posting a story, chapter, comment, review or cover on Salvo, you give Salvo permission to store it, show it on Salvo (the website and any Salvo app), and show its title, cover, blurb and short excerpts to promote it on Salvo. This permission is free, non-exclusive and worldwide, and it ends when you take your work down, apart from backup copies that are deleted in the normal course. Salvo will never sell your work, and will never put it in an anthology, book or anything outside Salvo without your separate written permission.</p>
+    <p>You promise that you have the right to post what you post: that it's your own work, or that it's in the public domain, or that you have the rights holder's permission.</p>
+    <h2>AI-assisted stories</h2>
+    <p>Stories written with help from AI tools are welcome on Salvo, as long as they're labelled. If an AI tool wrote or rewrote any of a story's text, beyond spelling and grammar fixes, tick <b>AI-assisted</b> when you create the story, or press <b>Mark as AI-assisted</b> on its page. The story then shows an "AI-assisted" label. If a story should carry the label and doesn't, we may add it or remove the story. Some features have their own rules; for example, the <a href="#contest">short-fiction contest</a> doesn't accept AI-generated text.</p>
+    <h2>What isn't allowed</h2>
+    <p>Salvo is a home for war fiction, so violence and dark themes in stories are expected. What isn't allowed anywhere on Salvo:</p>
+    <ul>
+      <li>anything illegal, or that infringes someone else's copyright or other rights;</li>
+      <li>sexual content involving minors, of any kind, including in fiction;</li>
+      <li>threats, harassment or bullying of real people, including other members;</li>
+      <li>content that attacks real people or groups for their race, ethnicity, religion, nationality, sex, sexual orientation, gender identity or disability;</li>
+      <li>posting anyone's private information, such as their real name, address or contact details, without their permission;</li>
+      <li>spam, advertising that isn't your own work, or faking ratings, reviews, follows or views (including with extra accounts);</li>
+      <li>impersonating another person or author;</li>
+      <li>links or files meant to harm people's devices or steal their information.</li>
+    </ul>
+    <h2>Taking things down</h2>
+    <p>Anyone can report a story, chapter or comment with its <b>Report</b> button. We may remove anything that breaks these terms, label a story AI-assisted, and suspend or close accounts that break them, with or without notice. We aren't obliged to check everything posted, and we don't review it before it goes up.</p>
+    <h2>Copyright complaints</h2>
+    <p>If you believe something on Salvo infringes your copyright, email <a href="mailto:salvoserials@gmail.com">salvoserials@gmail.com</a> with: your name and contact details; the work you believe was copied; the Salvo link where it appears; a statement that you believe in good faith the use isn't authorised by you, your agent or the law; a statement, under penalty of perjury, that your notice is accurate and that you are the copyright owner or authorised to act for them; and your physical or electronic signature. Salvo's designated agent is also listed in the US Copyright Office's DMCA directory. If your work was removed and you believe that was a mistake, you can send a counter-notice to the same address. We close the accounts of people who repeatedly infringe.</p>
+    <h2>Leaving Salvo</h2>
+    <p>You can take down your own stories at any time, and ask us to delete your account. What gets removed is described under "Your choices" in the <a href="#privacy">Privacy Policy</a>.</p>
+    <h2>The contest</h2>
+    <p>The short-fiction contest has its own rules, on the <a href="#contest">contest page</a>. Those rules apply alongside these terms.</p>
+    <h2>No guarantees</h2>
+    <p>Salvo is provided as it is, free, and may change, pause or shut down. Stories, comments and reviews are the views of the members who post them, not of Salvo, and Salvo isn't responsible for them. As far as the law allows, Salvo and the people who run it aren't liable for any loss or damage from using the site or from what members post. Keep your own copy of anything you write.</p>
+    <h2>Changes to these terms</h2>
+    <p>If these terms change, the new version will be posted on this page with a fresh date at the top. If a change is significant, we will note it on the site. Using Salvo after a change means you accept the new terms.</p>
     </div></section>`;
   }
 
@@ -340,7 +385,7 @@
     else if (/^import(-.+)?$/.test(h)) { v = "write"; job = importPage(h.slice(7) || null); }
     else if (h === "contest") { v = "contest"; job = contest(); }
     else if (h === "short") { v = "write"; job = write(true); }
-    else if (["library", "write", "signin", "adfree", "privacy", "stats", "suggest", "inbox", "updates"].includes(h)) { v = h; job = { library, write, signin, adfree, privacy, stats, suggest, inbox, updates }[h](); }
+    else if (["library", "write", "signin", "adfree", "privacy", "terms", "stats", "suggest", "inbox", "updates"].includes(h)) { v = h; job = { library, write, signin, adfree, privacy, terms, stats, suggest, inbox, updates }[h](); }
     else job = home();
     document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.v === v));
     $("navsign").textContent = me ? "Account" : "Sign in";
@@ -386,6 +431,8 @@
       modal(`<h2>Delete this story?</h2><p><b>${esc(title)}</b> and all its chapters, comments, ratings, reviews and follows will be removed for good. This can't be undone.</p><div class="row gap"><button class="btn danger" id="delyes">Delete forever</button><button class="btn ghost" data-close>Keep it</button></div>`);
       $("delyes").onclick = (e) => busy(e.target, async () => { await DB.deleteStory(del.dataset.id); close(); toast("Story deleted"); location.hash = "#write"; });
     };
+    const ait = $("aitoggle");
+    if (ait) ait.onclick = () => busy(ait, async () => { const on = !ait.dataset.on; await DB.setTag(ait.dataset.id, AI_TAG, on); toast(on ? "Labelled AI-assisted" : "AI-assisted label removed"); render(); });
     const cin = $("contestin"), cout = $("contestout");
     if (cin) cin.onclick = () => busy(cin, async () => { await DB.setContestEntry(cin.dataset.id, true); toast("Entered in the contest. Good luck!"); render(); });
     if (cout) cout.onclick = () => busy(cout, async () => { await DB.setContestEntry(cout.dataset.id, false); toast("Withdrawn from the contest"); render(); });
@@ -415,6 +462,7 @@
         $("sbodyn").textContent = n.toLocaleString() + " words" + (over && $("scontest") ? " · over the contest's " + CONTEST.maxWords.toLocaleString() : "");
         if ($("scontest")){ $("scontest").disabled = over; if (over) $("scontest").checked = false; } }); }
     if (sf) sf.onsubmit = (e) => { e.preventDefault(); const tags = TAGS.filter((t, i) => $("tg" + i).checked); if (!tags.length) { toast("Pick at least one tag"); const ts = $("tagset"); $("tagerr").hidden = false; ts.classList.add("need"); ts.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      if ($("sai").checked) tags.push(AI_TAG);
       const short = sf.querySelector('input[name="smode"]:checked').value === "short", body = $("sbody").value.trim();
       if (short && !body){ toast("Paste your story into the Story text box"); $("sbody").focus(); return; }
       busy($("sgo"), async () => { const title = $("stitle").value.trim(), id = await DB.createStory({ title, blurb: $("sblurb").value.trim(), tags });

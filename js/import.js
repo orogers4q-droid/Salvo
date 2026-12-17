@@ -160,7 +160,7 @@
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   // ---------------- The page ----------------
-  const MAMMOTH = "https://cdn.jsdelivr.net/npm/mammoth@1.13.0/mammoth.browser.min.js";
+  const MAMMOTH = "/js/vendor/mammoth.browser.min.js";   // mammoth 1.13.0, copied unchanged from npm
   const MAMMOTH_SRI = "sha384-8NWE3bZDrmRI4IePMoQaEoLhAQ1MmRMJkdNgnGiHRFanTqsFKr0TmK6aSZvFJ/PO";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (d) => d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });

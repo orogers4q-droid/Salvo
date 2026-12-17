@@ -12,6 +12,7 @@ Plain HTML, CSS and JavaScript with no build step. It runs on GitHub Pages, with
 - `js/data.js`: talks to the database (or to the browser in demo mode)
 - `js/config.js`: your Supabase address and public key
 - `js/seed.js`: sample stories for demo mode
+- `js/vendor/`, `fonts/`, `css/fonts.css`: self-hosted libraries and fonts
 - `supabase/schema.sql`: the database tables and security rules
 
 ## Demo mode
@@ -52,7 +53,7 @@ Reports go to the `reports` table. To take something down, set `hidden = true` o
 ## Security
 
 - Run `supabase/2026-12-17-security.sql` once in the SQL Editor. It stops authors moving chapters into other people's stories, readers moving ratings/reviews onto their own story, back-dated posts slipping past the spam limits, and comments on hidden chapters.
-- The Supabase library is served from `js/vendor/` (copied unchanged from the npm package `@supabase/supabase-js@2.45.4`) instead of a CDN. Each page has a Content-Security-Policy; if you add a new outside script, font or image host, add it to that `<meta>` tag too.
+- Nothing loads from other companies' servers: the Supabase library and the Word importer (mammoth) are in `js/vendor/`, copied unchanged from their npm packages (`@supabase/supabase-js@2.45.4`, `mammoth@1.13.0`), and the fonts are in `fonts/` with `css/fonts.css`. Each page has a Content-Security-Policy; if you add a new outside script, font or image host, add it to that `<meta>` tag too, and to the Privacy Policy.
 
 ---
 
