@@ -336,6 +336,8 @@
     <p>The short-fiction contest has its own rules, on the <a href="#contest">contest page</a>. Those rules apply alongside these terms.</p>
     <h2>No guarantees</h2>
     <p>Salvo is provided as it is, free, and may change, pause or shut down. Stories, comments and reviews are the views of the members who post them, not of Salvo, and Salvo isn't responsible for them. As far as the law allows, Salvo and the people who run it aren't liable for any loss or damage from using the site or from what members post. Keep your own copy of anything you write.</p>
+    <h2>Governing law</h2>
+    <p>These terms are governed by the laws of the State of Tennessee, USA, without regard to its conflict-of-law rules. Any dispute about Salvo or these terms will be handled by the state or federal courts located in Tennessee, unless the law where you live gives you the right to bring it somewhere else.</p>
     <h2>Changes to these terms</h2>
     <p>If these terms change, the new version will be posted on this page with a fresh date at the top. If a change is significant, we will note it on the site. Using Salvo after a change means you accept the new terms.</p>
     </div></section>`;
