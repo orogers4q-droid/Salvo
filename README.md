@@ -49,6 +49,11 @@ Authors can bring in a story they've already written from **Write > Import a who
 
 Reports go to the `reports` table. To take something down, set `hidden = true` on the story, chapter or comment in Supabase's Table Editor.
 
+## Security
+
+- Run `supabase/2026-12-17-security.sql` once in the SQL Editor. It stops authors moving chapters into other people's stories, readers moving ratings/reviews onto their own story, back-dated posts slipping past the spam limits, and comments on hidden chapters.
+- The Supabase library is served from `js/vendor/` (copied unchanged from the npm package `@supabase/supabase-js@2.45.4`) instead of a CDN. Each page has a Content-Security-Policy; if you add a new outside script, font or image host, add it to that `<meta>` tag too.
+
 ---
 
 Support notes about members and contest entrants go on the private message board, never in this public file.
