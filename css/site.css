@@ -214,3 +214,17 @@ label.tick input{width:auto;min-height:0}
 .shelfnote{color:var(--mute)}
 .tag.ai{background:#1f3a4d;color:#cfe6f5;border:1px solid #3d6680}
 .tag.adult{background:#4d1f2a;color:#f5cfd8;border:1px solid #80404f}
+
+/* Comparison page (/royal-road-alternative/) */
+.cmpwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0 12px}
+.cmp{border-collapse:collapse;width:100%;min-width:760px;font-size:15px}
+.cmp th,.cmp td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.cmp thead th{background:var(--card);font-weight:700}
+.cmp tbody th{font-weight:700;white-space:nowrap;background:var(--card)}
+.cmp tr:last-child th,.cmp tr:last-child td{border-bottom:0}
+.cmp .us{background:color-mix(in srgb,var(--sig) 9%,transparent);border-left:2px solid var(--sig)}
+.cmp thead .us{color:var(--sig)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cmp tbody th,.cmp thead th:first-child{position:sticky;left:0;z-index:1}
+.cmphint{display:none}
+@media(max-width:800px){.cmphint{display:block;margin:0 0 6px}.cmp{min-width:680px;font-size:14px}.cmp th,.cmp td{padding:10px}}

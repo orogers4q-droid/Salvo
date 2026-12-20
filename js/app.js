@@ -58,7 +58,7 @@
   const ad = () => `<div class="ad"><strong>Advertisement</strong>Ad space · <a href="#adfree">Remove ads</a></div>`;
   const signInFirst = (what) => `<section class="band"><div class="wrap signin">${H1("Sign in to " + what)}<p>It's free. We'll email you a link, no password needed.</p><a class="btn" href="#signin">Sign in</a></div></section>`;
 
-  const INTRO = `<section class="intro band"><div class="wrap"><div><h1 class="introh">Military sci-fi and fantasy serials, free to read online</h1><p><b>Salvo is a home for serialized military fantasy and sci-fi novels.</b> Space marines, naval fleets, mechs, sieges and wars of magic, posted chapter by chapter. Read free, follow the stories you like, or publish your own.</p></div><div class="row"><a class="btn small" href="/military-sci-fi/">Military sci-fi shelf</a><a class="btn small" href="#write">Start writing</a></div></div></section>`;
+  const INTRO = `<section class="intro band"><div class="wrap"><div><h1 class="introh">Military sci-fi and fantasy serials, free to read online</h1><p><b>Salvo is a home for serialized military fantasy and sci-fi novels.</b> Space marines, naval fleets, mechs, sieges and wars of magic, posted chapter by chapter. Read free, follow the stories you like, or publish your own.</p></div><div class="row"><a class="btn small" href="/military-sci-fi/">Military sci-fi shelf</a><a class="btn small" href="#write">Start writing</a><a class="btn small" href="/royal-road-alternative/">Coming from Royal Road?</a></div></div></section>`;
   const storyWords = (st) => (st.chapters || []).reduce((a, c) => a + (c.words || 0), 0);
   const contestBanner = () => contestState() === "closed" ? "" : `<section class="band contestbar"><div class="wrap"><p><b>${esc(CONTEST.name)}:</b> military sci-fi and fantasy short stories up to ${CONTEST.maxWords.toLocaleString()} words. Prizes ${CONTEST.prizes.join(", ")}, plus the home-page spotlight. ${contestState() === "open" ? "Entries close " + dayStr(CONTEST.closes) + "." : "Opens " + dayStr(CONTEST.opens) + "."}</p><a class="btn small" href="#contest">Contest rules</a></div></section>`;
   const classicCard = (st) => `<a class="item" href="#story-${st.id}">${cover(st)}<div><h3>${esc(st.title)}</h3><div class="meta">${esc(st.author)} · ${st.chapterCount} ch · <span class="pill classic">Classic</span></div>${tagHtml(st)}</div></a>`;
@@ -131,7 +131,7 @@
     ${st.mine && st.chapters.some((c) => c.views != null) ? `<p class="meta">Views are visible to you only. Total: ${k(st.chapters.reduce((a, c) => a + (c.views || 0), 0))}</p>` : ""}
     ${supportForm}
     <h2>Chapters</h2>${st.chapters.map((c) => `<a class="chap ${sched[c.n] ? "sched" : ""}" href="#read-${st.id}-${c.n}"><span>${c.n}. ${esc(c.title)}${sched[c.n] ? ` <span class="pill">Scheduled · ${esc(fmtWhen(sched[c.n]))}</span>` : c.n <= last ? ' <span class="meta">· read</span>' : ""}</span><span class="meta num">${c.views != null && !sched[c.n] ? k(c.views) + " views · " : ""}${Math.max(1, Math.round(c.words / 230))} min</span></a>`).join("") || '<p class="note">No chapters yet.</p>'}
-    ${reviews}<div class="mt">${ad()}</div></div></div></section>`;
+    ${reviews}<p class="meta mt">Reading or writing on Royal Road too? <a href="/royal-road-alternative/">See how Salvo compares</a>.</p><div class="mt">${ad()}</div></div></div></section>`;
   }
 
   async function updates() {
