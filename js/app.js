@@ -275,18 +275,19 @@
   }
 
   async function privacy() {
-    return `<section class="band"><div class="wrap narrow">${H1("Privacy Policy")}<p class="meta">Last updated: December 17, 2026</p>
+    return `<section class="band"><div class="wrap narrow">${H1("Privacy Policy")}<p class="meta">Last updated: December 20, 2026</p>
     <p class="blurb">Salvo is a small, independent site for reading and publishing serial fiction, run by Oliver Rogers. This page explains, in plain language, what information the site keeps, why, and what you can do about it. Questions: email <b>salvoserials@gmail.com</b>.</p>
     <h2>What we collect</h2>
     <p><b>Your account.</b> When you sign up, we store your email address and the date you joined. Salvo signs you in with an emailed link — there is no password. We also record when you last signed in, so the site can show basic account activity to the site owner.</p>
     <p><b>Your profile.</b> The pen name you choose. Pen names are public — they appear next to anything you publish or post.</p>
     <p><b>What you do on the site</b> (only while signed in): stories and chapters you write and publish; comments, ratings, and reviews you post; stories you follow; your reading progress, so the site can remember where you left off; reports you file about content, and suggestions you send (including any contact detail you choose to include with a suggestion).</p>
     <p><b>Chapter view counts.</b> When a chapter is read, the site adds one to that chapter's total view count. The count is anonymous — we do not record who read which chapter.</p>
+    <p><b>Visitor counts.</b> To see how many people visit and which pages they read, Salvo uses <b>GoatCounter</b>, a privacy-friendly visitor counter. It records the page, the site you came from, your browser and system name, screen width, language, and your country (worked out from your IP address). It does not store your IP address, sets no cookies, saves nothing in your browser, and does not track you across other sites. Counts are kept as totals, not as a record of what any one person read.</p>
     <p><b>Your browser's local storage.</b> The site saves small things on your own device: your reading position, your text-size setting, the email address you last signed in with (so you don't have to retype it), and your sign-in session. None of this is sent to us beyond what the site needs to work.</p>
     <h2>What we don't do</h2>
-    <p>We do <b>not</b> sell your information. Ever. We run <b>no</b> advertising trackers and <b>no</b> third-party analytics. Nobody is following you around the web on our behalf. We do not build profiles of readers for advertisers or anyone else.</p>
+    <p>We do <b>not</b> sell your information. Ever. We run <b>no</b> advertising trackers, and the only analytics is the GoatCounter visitor count described above. Nobody is following you around the web on our behalf. We do not build profiles of readers for advertisers or anyone else.</p>
     <h2>Who handles the data</h2>
-    <p>Salvo runs on services that process data on our behalf: <b>Supabase</b> hosts the account database and sign-in system; <b>GitHub Pages</b> hosts the website itself; <b>Resend</b> sends the sign-in emails. These providers only handle the data needed to do their job for the site. Salvo's fonts and code libraries are served from Salvo itself, so pages don't load anything from other companies' servers (such as Google Fonts or a code CDN).</p>
+    <p>Salvo runs on services that process data on our behalf: <b>Supabase</b> hosts the account database and sign-in system; <b>GitHub Pages</b> hosts the website itself; <b>Resend</b> sends the sign-in emails; <b>GoatCounter</b> counts visits. These providers only handle the data needed to do their job for the site. Salvo's fonts and code libraries, including GoatCounter's counting script, are served from Salvo itself; the only outside connections a page makes are to Supabase and to GoatCounter's counter.</p>
     <h2>Why we keep it</h2>
     <p>Only to run Salvo: sign you in, show your library and reading progress, display what you publish, moderate the site, and answer your messages. That is the whole list.</p>
     <h2>Your choices</h2>

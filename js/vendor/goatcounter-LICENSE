@@ -1,0 +1,4 @@
+goatcounter-count.js is GoatCounter's count.js, copied unchanged from
+https://github.com/arp242/goatcounter/blob/master/public/count.js (Dec 20, 2026).
+Its header releases it under the ISC license: https://opensource.org/licenses/ISC
+Copyright (c) Martin Tournoij <martin@arp242.net>

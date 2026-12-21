@@ -53,7 +53,8 @@ Reports go to the `reports` table. To take something down, set `hidden = true` o
 ## Security
 
 - Run `supabase/2026-12-17-security.sql` once in the SQL Editor. It stops authors moving chapters into other people's stories, readers moving ratings/reviews onto their own story, back-dated posts slipping past the spam limits, and comments on hidden chapters.
-- Nothing loads from other companies' servers: the Supabase library and the Word importer (mammoth) are in `js/vendor/`, copied unchanged from their npm packages (`@supabase/supabase-js@2.45.4`, `mammoth@1.13.0`), and the fonts are in `fonts/` with `css/fonts.css`. Each page has a Content-Security-Policy; if you add a new outside script, font or image host, add it to that `<meta>` tag too, and to the Privacy Policy.
+- Visitor counts: GoatCounter (site code `salvoserials`, dashboard at salvoserials.goatcounter.com). `js/stats.js` sets it up (on the home page each `#` route counts as a page; sign-in tokens in the address are never sent) and `js/vendor/goatcounter-count.js` is GoatCounter's script, self-hosted. Every page loads both, and every page's Content-Security-Policy allows `https://salvoserials.goatcounter.com`. New pages need both script tags and that CSP entry.
+- Apart from Supabase and the GoatCounter counter, nothing loads from other companies' servers: the Supabase library and the Word importer (mammoth) are in `js/vendor/`, copied unchanged from their npm packages (`@supabase/supabase-js@2.45.4`, `mammoth@1.13.0`), and the fonts are in `fonts/` with `css/fonts.css`. Each page has a Content-Security-Policy; if you add a new outside script, font or image host, add it to that `<meta>` tag too, and to the Privacy Policy.
 
 ---
 
