@@ -100,6 +100,7 @@
       async featuredId() { return U.featured || (U.mine.find((s) => s.chapters.length) || {}).id || null; },
       async setFeatured(id) { U.featured = id || null; save(); },
       async classics() { return { ...(U.classics || {}) }; },
+      async announcement() { return U.announcement || ""; },
       async setClassic(id, credit) { U.classics = U.classics || {}; if (credit) U.classics[id] = credit; else delete U.classics[id]; save(); },
       async setTag(id, tag, on) { const s = U.mine.find((x) => x.id === id); if (!s) throw new Error("Only your own stories.");
         s.tags = (s.tags || []).filter((t) => t !== tag); if (on) s.tags.push(tag); save(); },
@@ -385,6 +386,11 @@
       },
       async featuredId() { const { data, error } = await sb.rpc("featured_story"); return error ? null : data || null; },
       async setFeatured(id) { need(); ok(await sb.from("site_settings").upsert({ key: "featured_story", value: id || null })); },
+      // Home-page announcement: site_settings key "announcement" (plain text, or JSON {"title","body"}). Empty = no bar.
+      async announcement() {
+        const { data, error } = await sb.from("site_settings").select("value").eq("key", "announcement").maybeSingle();
+        return error || !data ? "" : (data.value || "").trim();
+      },
       // Public-domain classics: the owner marks a story as a classic and names its original author.
       // Kept in site_settings (owner-only writes, everyone reads), so no database change is needed.
       async classics() {

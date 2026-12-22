@@ -538,6 +538,25 @@
     if (so) so.onclick = () => busy(so, async () => { await DB.signOut(); me = null; follows = []; location.hash = "#home"; render(); });
   }
 
+  // Announcement bar: text comes from site_settings ("announcement"), so it can change without a code change.
+  // Dismissing hides that exact message in this browser; an edited message shows again.
+  const hashText = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16); };
+  async function announce() {
+    const box = $("announce"); if (!box || !DB.announcement) return;
+    let raw = ""; try { raw = await DB.announcement(); } catch (e) { return; }
+    if (!raw) { box.hidden = true; return; }
+    const id = hashText(raw);
+    try { if (localStorage.getItem("salvo.announce.dismissed") === id) return; } catch (e) {}
+    let title = "", body = raw;
+    if (raw[0] === "{") { try { const j = JSON.parse(raw); title = String(j.title || ""); body = String(j.body || ""); } catch (e) {} }
+    const paras = body.split(/\n\s*\n+/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`);
+    if (!title && !paras.length) return;
+    box.innerHTML = `<div class="wrap"><div class="atext">${title ? `<p class="atitle">${esc(title)}</p>` : ""}${paras[0] || ""}${paras.length > 1 ? `<details><summary>Read more</summary>${paras.slice(1).join("")}</details>` : ""}</div><button type="button" class="aclose" aria-label="Dismiss announcement">×</button></div>`;
+    box.hidden = false;
+    box.querySelector(".aclose").onclick = () => { try { localStorage.setItem("salvo.announce.dismissed", id); } catch (e) {} box.hidden = true; };
+  }
+  announce();
+
   window.addEventListener("hashchange", (e) => { try { const from = new URL(e.oldURL).hash.slice(1); if (from && from !== "suggest") lastPage = from; } catch (err) {} render(); window.scrollTo(0, 0); });
   DB.onAuth(async (u) => { me = u && u.id ? u : null; follows = await DB.myFollows().catch(() => []); render(); });
   (async () => {

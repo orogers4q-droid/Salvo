@@ -228,3 +228,11 @@ label.tick input{width:auto;min-height:0}
 .cmp tbody th,.cmp thead th:first-child{position:sticky;left:0;z-index:1}
 .cmphint{display:none}
 @media(max-width:800px){.cmphint{display:block;margin:0 0 6px}.cmp{min-width:680px;font-size:14px}.cmp th,.cmp td{padding:10px}}
+.announce{padding-block:12px;background:linear-gradient(90deg,rgba(233,196,106,.22),rgba(233,196,106,.06));border-bottom:1px solid rgba(233,196,106,.35)}
+.announce .wrap{display:flex;gap:1rem;align-items:flex-start;justify-content:space-between}
+.announce .atext{max-width:75ch}
+.announce .atext p{margin:.2rem 0}
+.announce .atitle{font-weight:700}
+.announce summary{cursor:pointer;font-weight:600}
+.announce .aclose{flex:none;background:none;border:0;font-size:1.6rem;line-height:1;cursor:pointer;color:inherit;padding:0 .3rem}
+.announce[hidden]{display:none}

@@ -46,6 +46,23 @@ Once you've done that, a **Stats** link appears in the menu for you and nobody e
 
 Authors can bring in a story they've already written from **Write > Import a whole book**, or the **Import chapters** button on their own story page. They upload a Word file (.docx) or paste the text, and Salvo splits it at lines like "Chapter 1", "Prologue" or "Epilogue" (or at Word's Heading styles). They check and fix every chapter before posting, then publish them all at once or release them on a schedule. It uses the existing chapters table; run `supabase/2026-11-27-import.sql` once so a whole book fits under the hourly posting limit.
 
+## Announcement bar
+
+A dismissible bar under the header of the home page. Its text lives in Supabase, in the `site_settings` table, under the key `announcement`, so it can be changed without touching the code. Edit it in Table Editor > `site_settings`, or in SQL Editor:
+
+```sql
+-- Post or replace the message. Either plain text, or JSON with a title and body.
+-- In the body, a blank line starts a new paragraph; everything after the first paragraph sits behind "Read more".
+insert into site_settings (key, value)
+values ('announcement', '{"title": "Your title", "body": "First paragraph.\n\nSecond paragraph."}')
+on conflict (key) do update set value = excluded.value, updated_at = now();
+
+-- Take the bar down.
+update site_settings set value = '' where key = 'announcement';
+```
+
+Visitors who close the bar won't see that message again in that browser; any edit to the text shows it to everyone again.
+
 ## Moderation
 
 Reports go to the `reports` table. To take something down, set `hidden = true` on the story, chapter or comment in Supabase's Table Editor.
