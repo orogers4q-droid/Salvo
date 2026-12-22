@@ -13,7 +13,9 @@ Plain HTML, CSS and JavaScript with no build step. It runs on GitHub Pages, with
 - `js/config.js`: your Supabase address and public key
 - `js/seed.js`: sample stories for demo mode
 - `js/vendor/`, `fonts/`, `css/fonts.css`: self-hosted libraries and fonts
-- `supabase/schema.sql`: the database tables and security rules
+- `supabase/schema.sql`: the whole database, with every update to date built in. For a new project
+- `supabase/fresh-start.sql`: the same, but **deletes everything first**. Never run it on the live site
+- `supabase/20*.sql`: dated updates for the live database, each run once, oldest first
 
 ## Demo mode
 
@@ -22,7 +24,7 @@ While `js/config.js` is empty, the site shows sample stories, and anything you p
 ## Going live
 
 1. **Host it:** in the GitHub repo, go to Settings > Pages > Deploy from a branch > `main` / root. The site will be at `https://<user>.github.io/<repo>/`.
-2. **Database:** create a free project at supabase.com. Open SQL Editor, paste in `supabase/schema.sql`, and click Run.
+2. **Database:** create a free project at supabase.com. Open SQL Editor, paste in `supabase/schema.sql`, and click Run. It includes all the dated updates, so there's nothing else to run.
 3. **Sign-in links:** in Supabase, go to Authentication > URL Configuration. Set the Site URL to the GitHub Pages address and add it under Redirect URLs.
 4. **Connect:** from Supabase > Project Settings > API, copy the Project URL and the `anon` public key into `js/config.js`.
 
@@ -34,13 +36,21 @@ After you've signed up on the live site once, run this in Supabase > SQL Editor,
 insert into admins (user_id) select id from auth.users where email = 'you@example.com';
 ```
 
-Once you've done that, a **Stats** link appears in the menu for you and nobody else. It shows accounts, readers, authors, people active this week, and new sign-ups per day.
+Once you've done that, a **Stats** link appears in the menu for you and nobody else. It shows accounts, readers, authors, people active this week, new sign-ups per day, and a list of accounts with their emails (from `admin_users()`, owner only).
 
 ## Salvo Classics and the short-fiction contest
 
 **Classics:** public-domain military SF (for example H. Beam Piper's *Space Viking*, *Uller Uprising*, *The Mercenaries* from Project Gutenberg) serialized on their own home-page shelf, credited to the original author and kept out of the member lists. To add one, signed in as the owner: create the story, import the Gutenberg plain-text file (the importer strips the Gutenberg license and branding automatically, as their terms require when republishing without the trademark), then press **Mark as classic** on the story page and type the original author's name. Check the Gutenberg page says "Public domain in the USA" first.
 
 **Contest:** `#contest` page, home banner and sidebar panel. Dates, word limit and prizes are in the `CONTEST` object at the top of `js/app.js`. Authors enter from the contest page or their story page (it adds a "Contest entry" tag to their own story) and can withdraw any time. No database changes for either feature.
+
+## Story labels
+
+Authors set two labels themselves, on the new-story form or their story page: **AI-assisted** and **Adult content**. Both are ordinary tags on the story, shown in their own colours. An AI-assisted story can't be a contest entry: the site doesn't offer it, and the database removes the entry tag.
+
+## Terms, privacy and contest rules
+
+The wording is in `js/app.js`: `terms()` (`#terms`), `privacy()` (`#privacy`) and `contest()` (`#contest`). Oliver approves changes. Update the "Last updated" date when you change the Terms or Privacy Policy, and update the Privacy Policy whenever the site starts collecting something new or using a new service.
 
 ## Importing a book
 
@@ -69,7 +79,10 @@ Reports go to the `reports` table. To take something down, set `hidden = true` o
 
 ## Security
 
-- Run `supabase/2026-12-17-security.sql` once in the SQL Editor. It stops authors moving chapters into other people's stories, readers moving ratings/reviews onto their own story, back-dated posts slipping past the spam limits, and comments on hidden chapters.
+- When you add a dated update, add it to `schema.sql` and `fresh-start.sql` too, or a rebuilt database will be missing it.
+- `supabase/2026-12-17-security-check.sql` is read-only. It lists anything that looks like misuse; no rows means nothing found.
+- `supabase/2026-12-22-security-2.sql` sets follow times in the database, makes the spam limits count deleted posts, caps counted views at 120 an hour per chapter, and keeps AI-assisted stories out of the contest. Run it once, after the one below.
+- `supabase/2026-12-17-security.sql` (run on the live site Dec 16, 2026) stops authors moving chapters into other people's stories, readers moving ratings/reviews onto their own story, back-dated posts slipping past the spam limits, and comments on hidden chapters.
 - Visitor counts: GoatCounter (site code `salvoserials`, dashboard at salvoserials.goatcounter.com). `js/stats.js` sets it up (on the home page each `#` route counts as a page; sign-in tokens in the address are never sent) and `js/vendor/goatcounter-count.js` is GoatCounter's script, self-hosted. Every page loads both, and every page's Content-Security-Policy allows `https://salvoserials.goatcounter.com`. New pages need both script tags and that CSP entry.
 - Apart from Supabase and the GoatCounter counter, nothing loads from other companies' servers: the Supabase library and the Word importer (mammoth) are in `js/vendor/`, copied unchanged from their npm packages (`@supabase/supabase-js@2.45.4`, `mammoth@1.13.0`), and the fonts are in `fonts/` with `css/fonts.css`. Each page has a Content-Security-Policy; if you add a new outside script, font or image host, add it to that `<meta>` tag too, and to the Privacy Policy.
 

@@ -1,6 +1,6 @@
 -- Salvo security check (Dec 17). READ-ONLY: it changes nothing.
 -- Paste into Supabase > SQL Editor > New query, then Run. Every row it returns is worth a look;
--- no rows at all means none of the holes closed by 2026-12-17-security.sql were used.
+-- no rows at all means no sign that the holes closed by the 2026-12-17 and 2026-12-22 updates were used.
 
 -- 1. Chapters that may have been moved into someone else's story: older than the story they sit in,
 --    or numbered past the story's chapter count (a gap left by a slipped-in chapter).
@@ -41,5 +41,14 @@ where (c.hidden and not m.hidden) or (c.publish_at is not null and m.created_at 
 union all
 -- 5. Reports that never showed up as open (check you closed these yourself).
 select 'report not open', null, null, reason || ' (' || status || ')', id::text, created_at from reports where status <> 'open'
+
+union all
+-- 6. Follows dated in the future (they'd count as "trending" for good).
+select 'follow dated in the future', s.title, null, null, f.user_id::text, f.created_at
+from follows f join stories s on s.id = f.story_id where f.created_at > now() + interval '5 minutes'
+union all
+-- 7. AI-assisted stories tagged as contest entries.
+select 'AI-assisted contest entry', s.title, null, null, s.id::text, s.created_at
+from stories s where s.tags @> array['AI-assisted', 'Contest entry']
 
 order by 1, 6;

@@ -158,7 +158,7 @@
     ${c.note ? `<aside class="anote"><h2>Author's note</h2>${c.note.split(/\n\s*\n+/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}<p class="meta">${esc(st.author)}</p></aside>` : ""}
     <div class="pager">${n > 1 ? `<a class="btn ghost" href="#read-${st.id}-${n - 1}">Previous</a>` : "<span></span>"}${n < c.count ? `<a class="btn" href="#read-${st.id}-${n + 1}">Next chapter</a>` : `<a class="btn ghost" href="#story-${st.id}">You're caught up</a>`}</div>
     <h2>Comments (${cm.length})</h2>${me ? `<form id="cform"><label for="ctext">Add a comment</label><textarea id="ctext" class="short" required maxlength="5000"></textarea><div class="row gap"><button class="btn" type="submit">Post comment</button><button class="btn ghost" type="button" data-report="chapter" data-id="${esc(c.id)}">Report chapter</button></div></form>` : `<p><a href="#signin">Sign in</a> to comment.</p>`}
-    ${cm.map((x) => `<div class="cmt"><b>${esc(x.name)}</b> <span class="meta">${esc(new Date(x.at).toLocaleDateString())}</span><div>${esc(x.body)}</div></div>`).join("") || '<p class="note">No comments yet.</p>'}</article></section>`;
+    ${cm.map((x) => `<div class="cmt"><b>${esc(x.name)}</b> <span class="meta">${esc(new Date(x.at).toLocaleDateString())}</span><div>${esc(x.body)}</div>${x.id && !x.mine ? `<button class="linkbtn" type="button" data-report="comment" data-id="${esc(x.id)}">Report</button>` : ""}</div>`).join("") || '<p class="note">No comments yet.</p>'}</article></section>`;
   }
 
   async function library() {
@@ -275,13 +275,14 @@
   }
 
   async function privacy() {
-    return `<section class="band"><div class="wrap narrow">${H1("Privacy Policy")}<p class="meta">Last updated: December 20, 2026</p>
+    return `<section class="band"><div class="wrap narrow">${H1("Privacy Policy")}<p class="meta">Last updated: December 22, 2026</p>
     <p class="blurb">Salvo is a small, independent site for reading and publishing serial fiction, run by Oliver Rogers. This page explains, in plain language, what information the site keeps, why, and what you can do about it. Questions: email <b>salvoserials@gmail.com</b>.</p>
     <h2>What we collect</h2>
     <p><b>Your account.</b> When you sign up, we store your email address and the date you joined. Salvo signs you in with an emailed link — there is no password. We also record when you last signed in, so the site can show basic account activity to the site owner.</p>
     <p><b>Your profile.</b> The pen name you choose. Pen names are public — they appear next to anything you publish or post.</p>
     <p><b>What you do on the site</b> (only while signed in): stories and chapters you write and publish; comments, ratings, and reviews you post; stories you follow; your reading progress, so the site can remember where you left off; reports you file about content, and suggestions you send (including any contact detail you choose to include with a suggestion).</p>
     <p><b>Chapter view counts.</b> When a chapter is read, the site adds one to that chapter's total view count. The count is anonymous — we do not record who read which chapter.</p>
+    <p><b>Spam limits.</b> To stop spam, the site keeps a short-lived note of when your account posted and what kind of post it was (a comment, say), but not what it said. Notes more than a day old are cleared as people post.</p>
     <p><b>Visitor counts.</b> To see how many people visit and which pages they read, Salvo uses <b>GoatCounter</b>, a privacy-friendly visitor counter. It records the page, the site you came from, your browser and system name, screen width, language, and your country (worked out from your IP address). It does not store your IP address, sets no cookies, saves nothing in your browser, and does not track you across other sites. Counts are kept as totals, not as a record of what any one person read.</p>
     <p><b>Your browser's local storage.</b> The site saves small things on your own device: your reading position, your text-size setting, the email address you last signed in with (so you don't have to retype it), and your sign-in session. None of this is sent to us beyond what the site needs to work.</p>
     <h2>What we don't do</h2>
@@ -301,7 +302,7 @@
     </div></section>`;
   }
   async function terms() {
-    return `<section class="band"><div class="wrap narrow">${H1("Terms of Service")}<p class="meta">Last updated: December 17, 2026</p>
+    return `<section class="band"><div class="wrap narrow">${H1("Terms of Service")}<p class="meta">Last updated: December 22, 2026</p>
     <p>Salvo is a small, independent site for reading and publishing serial fiction, run by Oliver Rogers. By using Salvo you agree to these terms. They're written in plain language; if anything is unclear, email <a href="mailto:salvoserials@gmail.com">salvoserials@gmail.com</a>.</p>
     <h2>Who can use Salvo</h2>
     <p>Anyone can read Salvo without an account. To post, comment, rate, review or follow stories you need an account, and you must be <b>13 or older</b>. If you're under 18, you need a parent or guardian's permission. If we learn that an account belongs to someone under 13, we'll close it and remove everything it posted.</p>
@@ -328,9 +329,9 @@
       <li>links or files meant to harm people's devices or steal their information.</li>
     </ul>
     <h2>Taking things down</h2>
-    <p>Anyone can report a story, chapter or comment with its <b>Report</b> button. We may remove anything that breaks these terms, add a missing AI-assisted or Adult content label, and suspend or close accounts that break them, with or without notice. We aren't obliged to check everything posted, and we don't review it before it goes up.</p>
+    <p>If you're signed in, you can report a story, chapter or comment with its <b>Report</b> button. Without an account, or for anything else, email <a href="mailto:salvoserials@gmail.com">salvoserials@gmail.com</a>. We may remove anything that breaks these terms, add a missing AI-assisted or Adult content label, and suspend or close accounts that break them, with or without notice. We aren't obliged to check everything posted, and we don't review it before it goes up.</p>
     <h2>Copyright complaints</h2>
-    <p>If you believe something on Salvo infringes your copyright, email <a href="mailto:salvoserials@gmail.com">salvoserials@gmail.com</a> with: your name and contact details; the work you believe was copied; the Salvo link where it appears; a statement that you believe in good faith the use isn't authorised by you, your agent or the law; a statement, under penalty of perjury, that your notice is accurate and that you are the copyright owner or authorised to act for them; and your physical or electronic signature. Salvo's designated agent is also listed in the US Copyright Office's DMCA directory. If your work was removed and you believe that was a mistake, you can send a counter-notice to the same address. We close the accounts of people who repeatedly infringe.</p>
+    <p>If you believe something on Salvo infringes your copyright, email <a href="mailto:salvoserials@gmail.com">salvoserials@gmail.com</a> with: your name and contact details; the work you believe was copied; the Salvo link where it appears; a statement that you believe in good faith the use isn't authorised by you, your agent or the law; a statement, under penalty of perjury, that your notice is accurate and that you are the copyright owner or authorised to act for them; and your physical or electronic signature. If your work was removed and you believe that was a mistake, you can send a counter-notice to the same address. We close the accounts of people who repeatedly infringe.</p>
     <h2>Leaving Salvo</h2>
     <p>You can take down your own stories at any time. You can also ask us to delete your account: when we do, <b>your stories and chapters are deleted with it</b>, along with everything else described under "Your choices" in the <a href="#privacy">Privacy Policy</a>. Keep your own copy of your work first.</p>
     <h2>The contest</h2>

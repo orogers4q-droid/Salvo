@@ -265,8 +265,8 @@
         return !has;
       },
       async comments(chId) {
-        return ok(await sb.from("comments").select("body,created_at,profiles(pen_name)").eq("chapter_id", chId).order("created_at"))
-          .map((c) => ({ name: c.profiles?.pen_name || "Reader", at: c.created_at, body: c.body }));
+        return ok(await sb.from("comments").select("id,user_id,body,created_at,profiles(pen_name)").eq("chapter_id", chId).order("created_at"))
+          .map((c) => ({ id: c.id, mine: !!me && c.user_id === me.id, name: c.profiles?.pen_name || "Reader", at: c.created_at, body: c.body }));
       },
       async addComment(chId, body) { const u = need(); ok(await sb.from("comments").insert({ chapter_id: chId, user_id: u.id, body })); },
       async myStories() {
