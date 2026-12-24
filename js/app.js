@@ -1,4 +1,4 @@
-// Salvo front end: hash routes (#home, #story-ID, #read-ID-N, #library, #write, #import, #import-ID, #contest, #signin, #adfree, #privacy, #terms).
+// Salvo front end: hash routes (#home, #story-ID, #read-ID-N, #library, #write, #import, #import-ID, #contest, #signin, #adfree, #privacy, #terms, #mybooks).
 (function () {
   // --- Short-fiction contest. Edit the dates and prizes here; the contest page and banner follow. ---
   const CONTEST = {
@@ -128,7 +128,7 @@
     return `<section class="band"><div class="wrap sgrid">${cover(st)}<div><h1 class="page">${esc(st.title)}</h1><div class="meta">by ${esc(st.author)} · ${k(st.followers)} followers · ${storyWords(st).toLocaleString()} words · updated ${ago(st.ago)}${ratingLine}</div>${st.classic ? `<p class="note classicnote"><span class="pill classic">Classic</span> A public-domain work by ${esc(st.classic)}, posted by Salvo for new readers to enjoy.</p>` : ""}${tagHtml(st)}<p class="blurb">${esc(st.blurb)}</p>
     ${rateBox}
     <div class="row gap">${pub.length ? `<a class="btn" href="#read-${st.id}-${next}">${last ? "Continue, chapter " + next : "Read chapter 1"}</a>` : ""}<button class="btn ghost" id="follow">${fol ? "Following" : "Follow"}</button>${support}${me && me.admin && DB.setFeatured ? (isFeat ? `<span class="pill feat">Featured on home page</span><button class="btn ghost" id="unfeature">Back to my book</button>` : `<button class="btn ghost" id="feature" data-id="${st.id}">Feature on home page</button>`) : ""}${me && me.admin && DB.setClassic ? (st.classic ? `<button class="btn ghost" id="unclassic" data-id="${st.id}">Remove from Classics</button>` : `<button class="btn ghost" id="mkclassic" data-id="${st.id}">Mark as classic</button>`) : ""}${st.mine && !st.classic && st.chapters.length && DB.setContestEntry && contestState() === "open" ? (st.tags.includes(CONTEST_TAG) ? `<button class="btn ghost" id="contestout" data-id="${st.id}">Withdraw from contest</button>` : st.tags.includes(AI_TAG) ? `<button class="btn ghost" disabled title="AI-assisted stories can't be entered in the contest">Not eligible for the contest (AI-assisted)</button>` : storyWords(st) > CONTEST.maxWords ? `<button class="btn ghost" disabled title="The contest limit is ${CONTEST.maxWords.toLocaleString()} words">Too long for the contest</button>` : `<button class="btn ghost" id="contestin" data-id="${st.id}">Enter the contest</button>`) : ""}${st.mine && !st.classic && DB.setTag ? `<button class="btn ghost" id="aitoggle" data-id="${st.id}" data-on="${st.tags.includes(AI_TAG) ? "1" : ""}">${st.tags.includes(AI_TAG) ? "Remove AI-assisted label" : "Mark as AI-assisted"}</button>` : ""}${st.mine && !st.classic && DB.setTag ? `<button class="btn ghost" id="adulttoggle" data-id="${st.id}" data-on="${st.tags.includes(ADULT_TAG) ? "1" : ""}">${st.tags.includes(ADULT_TAG) ? "Remove Adult content label" : "Mark as Adult content"}</button>` : ""}${st.mine && DB.deleteStory ? `<button class="btn ghost danger" id="delstory" data-id="${st.id}">Delete story</button>` : ""}${st.mine ? `<a class="btn ghost" href="#write">Post a chapter</a><a class="btn ghost" href="#import-${st.id}">Import chapters</a><label class="btn ghost filebtn">${st.coverUrl ? "Change cover" : "Add a cover"}<input type="file" id="coverfile" accept="image/*" data-id="${st.id}"></label>` : `<button class="btn ghost" data-report="story" data-id="${st.id}">Report</button>`}</div>
-    ${st.mine && st.chapters.some((c) => c.views != null) ? `<p class="meta">Views are visible to you only. Total: ${k(st.chapters.reduce((a, c) => a + (c.views || 0), 0))}</p>` : ""}
+    ${st.mine && st.chapters.some((c) => c.views != null) ? `<p class="meta">Views are visible to you only. Total: ${k(st.chapters.reduce((a, c) => a + (c.views || 0), 0))} · <a href="#mybooks">All your books</a></p>` : ""}
     ${supportForm}
     <h2>Chapters</h2>${st.chapters.map((c) => `<a class="chap ${sched[c.n] ? "sched" : ""}" href="#read-${st.id}-${c.n}"><span>${c.n}. ${esc(c.title)}${sched[c.n] ? ` <span class="pill">Scheduled · ${esc(fmtWhen(sched[c.n]))}</span>` : c.n <= last ? ' <span class="meta">· read</span>' : ""}</span><span class="meta num">${c.views != null && !sched[c.n] ? k(c.views) + " views · " : ""}${Math.max(1, Math.round(c.words / 230))} min</span></a>`).join("") || '<p class="note">No chapters yet.</p>'}
     ${reviews}<p class="meta mt">Reading or writing on Royal Road too? <a href="/royal-road-alternative/">See how Salvo compares</a>.</p><div class="mt">${ad()}</div></div></div></section>`;
@@ -171,6 +171,20 @@
     return `<section class="band"><div class="wrap">${H1("Your library")}<div class="list narrow">${f.map(row).join("") || '<p class="note">You are not following any stories yet. Tap Follow on a story to keep it here.</p>'}</div></div></section>`;
   }
 
+  // My books: every story the signed-in author owns, with its numbers in one place. Only the author sees this.
+  async function mybooks() {
+    if (!me) return signInFirst("see your books");
+    const list = await DB.myBooks();
+    await withClassics(list);
+    const num = (n) => (+n || 0).toLocaleString(), sum = (st, f) => st.chapters.reduce((a, c) => a + c[f], 0);
+    const cell = (n, l) => `<div><dt>${l}</dt><dd class="num">${n}</dd></div>`;
+    const book = (st) => `<article class="panel book"><a class="bookcover" href="#story-${st.id}" tabindex="-1" aria-hidden="true">${cover(st)}</a><div>
+      <h2><a href="#story-${st.id}">${esc(st.title)}</a>${st.classic ? ' <span class="pill classic">Classic</span>' : ""}${st.hidden ? ' <span class="pill">Taken down</span>' : ""}</h2>
+      <dl class="booknums">${cell(num(st.chapters.length), "Chapters")}${cell(num(sum(st, "views")), "Views")}${cell(num(st.followers), "Followers")}${cell(st.rating == null ? "None yet" : `★ ${st.rating.toFixed(1)} <span class="meta">(${num(st.ratingCount)})</span>`, "Rating")}${cell(num(st.reviews), "Reviews")}${cell(num(sum(st, "comments")), "Comments")}</dl></div>
+      ${st.chapters.length ? `<details ${list.length === 1 ? "open" : ""}><summary><b>Chapter by chapter</b></summary><table class="booktable"><thead><tr><th scope="col">Chapter</th><th scope="col">Views</th><th scope="col">Comments</th></tr></thead><tbody>${st.chapters.map((c) => `<tr><th scope="row"><a href="#read-${st.id}-${c.n}">${c.n}. ${esc(c.title)}</a>${c.when ? ` <span class="pill">Scheduled · ${esc(fmtWhen(c.when))}</span>` : ""}${c.hidden ? ' <span class="pill">Taken down</span>' : ""}</th><td class="num">${num(c.views)}</td><td class="num">${num(c.comments)}</td></tr>`).join("")}</tbody></table></details>` : `<p class="note">No chapters yet. <a href="#write">Post the first one</a>.</p>`}</article>`;
+    return `<section class="band"><div class="wrap">${H1("My books")}<p class="meta">Your stories and their numbers. Only you can see this page. Your own visits while signed in don't count as views.</p>${list.map(book).join("") || `<p>You haven't posted a story yet.</p><a class="btn" href="#write">Start a story</a>`}</div></section>`;
+  }
+
   async function write(short) {
     if (!me) return signInFirst(short ? "short" : "write");
     if (!me.pen) return `<section class="band"><div class="wrap signin">${H1("Choose a pen name")}<form id="pform"><label>Pen name<input id="pen" required minlength="2" maxlength="40"></label><p class="note">Readers see this on your stories and comments.</p><button class="btn" type="submit">Save</button></form></div></section>`;
@@ -180,7 +194,7 @@
       ${contestState() === "open" ? `<label class="tick"><input type="checkbox" id="scontest" checked> Enter it in the ${esc(CONTEST.name)} <span class="meta">(up to ${CONTEST.maxWords.toLocaleString()} words)</span></label><p class="note" id="saiwarn" hidden>AI-assisted stories can't be entered in the contest, so this is switched off.</p>` : ""}</div>
     <button class="btn" type="submit" id="sgo">${short ? "Publish story" : "Create story"}</button></form>
     <form id="chform"><h2>Post a chapter</h2>${mine.length ? `<p class="note"><b>Already written it?</b> <a href="#import">Import a whole book</a> from a Word file or pasted text, and Salvo splits it into chapters for you.</p><label>Story<select id="cstory">${mine.map((s) => `<option value="${s.id}">${esc(s.title)}</option>`).join("")}</select></label><label>Chapter title<input id="ctitle" required maxlength="100"></label><label>Chapter text<textarea id="cbody" class="tall" required maxlength="100000"></textarea></label><label>Publish at <span class="meta">(optional, leave empty to publish now)</span><input id="cwhen" type="datetime-local"></label><p class="note">Leave a blank line between paragraphs.</p><label>Author's note <span class="meta">(optional, shown after the chapter)</span><textarea id="cnote" class="short" maxlength="5000" placeholder="Thanks for reading! Next chapter Friday."></textarea></label><button class="btn" type="submit">Publish chapter</button>
-    <h2 class="mt">Your stories</h2>${mine.map((s) => `<a class="chap" href="#story-${s.id}"><span>${esc(s.title)}</span><span class="meta num">${s.chapterCount} ch${s.words != null ? " · " + s.words.toLocaleString() + " words" : ""} · ${k(s.followers)} followers${s.views != null ? " · " + k(s.views) + " views" : ""}</span></a>`).join("")}` : '<p class="note">Create a story first, then post chapters to it here.</p>'}</form></div></div></section>`;
+    <h2 class="mt">Your stories</h2><p><a href="#mybooks">See views, ratings and comments for all your books</a></p>${mine.map((s) => `<a class="chap" href="#story-${s.id}"><span>${esc(s.title)}</span><span class="meta num">${s.chapterCount} ch${s.words != null ? " · " + s.words.toLocaleString() + " words" : ""} · ${k(s.followers)} followers${s.views != null ? " · " + k(s.views) + " views" : ""}</span></a>`).join("")}` : '<p class="note">Create a story first, then post chapters to it here.</p>'}</form></div></div></section>`;
   }
 
   let contestJustEntered = null;
@@ -395,10 +409,11 @@
     else if (/^import(-.+)?$/.test(h)) { v = "write"; job = importPage(h.slice(7) || null); }
     else if (h === "contest") { v = "contest"; job = contest(); }
     else if (h === "short") { v = "write"; job = write(true); }
-    else if (["library", "write", "signin", "adfree", "privacy", "terms", "stats", "suggest", "inbox", "updates"].includes(h)) { v = h; job = { library, write, signin, adfree, privacy, terms, stats, suggest, inbox, updates }[h](); }
+    else if (["library", "write", "signin", "adfree", "privacy", "terms", "stats", "suggest", "inbox", "updates", "mybooks"].includes(h)) { v = h; job = { mybooks, library, write, signin, adfree, privacy, terms, stats, suggest, inbox, updates }[h](); }
     else job = home();
     document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.v === v));
     $("navsign").textContent = me ? "Account" : "Sign in";
+    $("navbooks").hidden = !me;
     $("navstats").hidden = !(me && me.admin);
     $("navinbox").hidden = !(me && me.admin);
     $("navupd").hidden = !me;

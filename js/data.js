@@ -60,6 +60,11 @@
       async comments(chId) { return (U.comments[chId] || []).map((c) => ({ ...c })); },
       async addComment(chId, body) { (U.comments[chId] = U.comments[chId] || []).push({ name: U.me.pen || "You", at: new Date().toISOString(), body }); save(); },
       async myStories() { const v = U.views || {}; return U.mine.map((s) => ({ ...card(s), views: s.chapters.reduce((a, c, i) => a + (v[s.id + "-" + (i + 1)] || 0), 0), words: s.chapters.reduce((a, c) => a + words(c.body || ""), 0) })); },
+      async myBooks() {
+        return U.mine.map((s) => { const rs = Object.values((U.ratings || {})[s.id] || {});
+          return { ...card(s), rating: rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null, ratingCount: rs.length, reviews: ((U.reviews || {})[s.id] || []).length,
+            chapters: s.chapters.map((c, i) => { const id = s.id + "-" + (i + 1); return { n: i + 1, title: c.t, views: (U.views || {})[id] || 0, comments: (U.comments[id] || []).length, when: c.publishAt && new Date(c.publishAt) > new Date() ? c.publishAt : "" }; }) }; });
+      },
       async deleteStory(id) { const i = U.mine.findIndex((x) => x.id === id); if (i < 0) throw new Error("Only your own stories can be deleted."); U.mine.splice(i, 1); save(); },
       async createStory(d) { const s = { id: "u" + Date.now().toString(36), author: U.me.pen || "You", followers: 0, updated: new Date().toISOString(), chapters: [], ...d }; U.mine.unshift(s); save(); return s.id; },
       async addChapter(id, title, body, note, publishAt) { const s = U.mine.find((x) => x.id === id); s.chapters.push({ t: title, body, note: note || "", publishAt: publishAt || null }); s.updated = new Date().toISOString(); delete s.ago; save(); return s.chapters.length; },
@@ -280,6 +285,22 @@
           if (!w.error) { const t = {}; w.data.forEach((c) => { t[c.story_id] = (t[c.story_id] || 0) + (c.word_count || 0); }); list.forEach((s) => (s.words = t[s.id] || 0)); }
         }
         return list;
+      },
+      // Every number for the author's own stories, for the My books page: one query for the stories and everything under them,
+      // one for the rating averages (story_cards, the same place the story page gets them). The row rules apply as usual.
+      async myBooks() {
+        const u = need();
+        const [res, cards] = await Promise.all([
+          sb.from("stories").select("id,title,blurb,tags,cover_url,updated_at,author_id,hidden,profiles!stories_author_id_fkey(pen_name),follows(count),reviews(count),chapters(id,n,title,publish_at,hidden,chapter_stats(views),comments(count))")
+            .eq("author_id", u.id).order("updated_at", { ascending: false }),
+          sb.from("story_cards").select("id,rating_avg,rating_count").eq("author_id", u.id),
+        ]);
+        const rate = Object.fromEntries(ok(cards).map((c) => [c.id, c]));
+        const one = (x) => (Array.isArray(x) ? x[0] : x) || {};       // chapter_stats has at most one row per chapter
+        return ok(res).map((r) => { const c = rate[r.id] || {};
+          return { ...card(r), hidden: r.hidden, rating: c.rating_avg != null ? +c.rating_avg : null, ratingCount: c.rating_count || 0, reviews: one(r.reviews).count || 0, chapterCount: r.chapters.length,
+            chapters: r.chapters.sort((a, b) => a.n - b.n).map((h) => ({ n: h.n, title: h.title, hidden: h.hidden, views: one(h.chapter_stats).views || 0, comments: one(h.comments).count || 0,
+              when: h.publish_at && new Date(h.publish_at) > new Date() ? h.publish_at : "" })) }; });
       },
       // Deletes the story and, through the database's cascade, its chapters, follows, comments, ratings and reviews.
       async deleteStory(id) {

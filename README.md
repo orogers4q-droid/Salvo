@@ -38,6 +38,10 @@ insert into admins (user_id) select id from auth.users where email = 'you@exampl
 
 Once you've done that, a **Stats** link appears in the menu for you and nobody else. It shows accounts, readers, authors, people active this week, new sign-ups per day, and a list of accounts with their emails (from `admin_users()`, owner only).
 
+## My books page
+
+`#mybooks` (in the menu once you're signed in) shows each author all their own stories with chapters, views, followers, ratings, reviews and comments, plus views and comments for each chapter. It only reads what's already recorded, and the database's row rules keep each author's views private to them.
+
 ## Salvo Classics and the short-fiction contest
 
 **Classics:** public-domain military SF (for example H. Beam Piper's *Space Viking*, *Uller Uprising*, *The Mercenaries* from Project Gutenberg) serialized on their own home-page shelf, credited to the original author and kept out of the member lists. To add one, signed in as the owner: create the story, import the Gutenberg plain-text file (the importer strips the Gutenberg license and branding automatically, as their terms require when republishing without the trademark), then press **Mark as classic** on the story page and type the original author's name. Check the Gutenberg page says "Public domain in the USA" first.
