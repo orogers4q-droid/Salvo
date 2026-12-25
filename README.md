@@ -40,7 +40,7 @@ Once you've done that, a **Stats** link appears in the menu for you and nobody e
 
 ## Search, tags and authors
 
-The search box in every page's header finds stories by part of the title or author's name (`#search=words`). Tags on a story page, and the tag buttons on the home page, open every story with that tag (`#tag=Naval`). An author's name opens their stories (`#author-ID`). All three show only stories with at least one published chapter that haven't been taken down. Visitor counts record that a search happened, never the words.
+The search box in every page's header finds stories by part of the title or author's name (`#search=words`). Tags on a story page, and the tag buttons on the home page, open every story with that tag (`#tag=Naval`). An author's name opens their stories (`#author-ID`). **Everywhere readers find stories** (home page, search, tags, author pages, contest entries, landing pages), a story appears only once at least one chapter is published and it hasn't been taken down. A scheduled first chapter brings its story in by itself when its time comes. Until then the author sees it marked "Not public yet" on their own pages. Visitor counts record that a search happened, never the words.
 
 ## My books page
 

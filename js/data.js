@@ -48,10 +48,10 @@
       async verifyCode() { return this.user(); },
       async signOut() {},
       async setPen(p) { U.me.pen = p; save(); },
-      async listStories() { return all().map(card).sort((a, b) => a.ago - b.ago); },
+      async listStories() { return this.catalog({}); },
       async catalog({ q, tag, author, ids = [] }) {
         const has = (t) => String(t).toLowerCase().includes(q.toLowerCase()), up = (c) => !c.publishAt || new Date(c.publishAt) <= new Date();
-        return all().filter((s) => s.chapters.some(up)).map(card).filter((s) => (tag ? s.tags.includes(tag) : author ? s.authorId === author : has(s.title) || has(s.author) || ids.includes(s.id))).sort((a, b) => a.ago - b.ago);
+        return all().filter((s) => s.chapters.some(up)).map(card).filter((s) => (tag ? s.tags.includes(tag) : q == null && !author ? true : author ? s.authorId === author : has(s.title) || has(s.author) || ids.includes(s.id))).sort((a, b) => a.ago - b.ago);
       },
       async getStory(id) { const s = find(id); if (!s) return null;
         const v = U.views || {};
@@ -63,7 +63,7 @@
       async toggleFollow(id) { U.follows = U.follows.includes(id) ? U.follows.filter((x) => x !== id) : [...U.follows, id]; save(); return U.follows.includes(id); },
       async comments(chId) { return (U.comments[chId] || []).map((c) => ({ ...c })); },
       async addComment(chId, body) { (U.comments[chId] = U.comments[chId] || []).push({ name: U.me.pen || "You", at: new Date().toISOString(), body }); save(); },
-      async myStories() { const v = U.views || {}; return U.mine.map((s) => ({ ...card(s), views: s.chapters.reduce((a, c, i) => a + (v[s.id + "-" + (i + 1)] || 0), 0), words: s.chapters.reduce((a, c) => a + words(c.body || ""), 0) })); },
+      async myStories() { const v = U.views || {}; return U.mine.map((s) => ({ ...card(s), isPublic: s.chapters.some((c) => !c.publishAt || new Date(c.publishAt) <= new Date()), views: s.chapters.reduce((a, c, i) => a + (v[s.id + "-" + (i + 1)] || 0), 0), words: s.chapters.reduce((a, c) => a + words(c.body || ""), 0) })); },
       async myBooks() {
         return U.mine.map((s) => { const rs = Object.values((U.ratings || {})[s.id] || {});
           return { ...card(s), rating: rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null, ratingCount: rs.length, reviews: ((U.reviews || {})[s.id] || []).length,
@@ -81,7 +81,7 @@
       },
       async discover() {
         const R = U.ratings || {};
-        return all().map((s) => { const c = card(s); const rs = Object.values(R[s.id] || {}); const sr = s.sample ? s.rating : null;
+        return all().filter((s) => s.chapters.some((c) => !c.publishAt || new Date(c.publishAt) <= new Date())).map((s) => { const c = card(s); const rs = Object.values(R[s.id] || {}); const sr = s.sample ? s.rating : null;
           return { ...c, lastAt: Date.now() - c.ago * 60000, createdAt: Date.now() - (c.ago + (s.sample ? 50000 : 0)) * 60000,
             rating: rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : sr, ratingCount: rs.length || (sr ? Math.round(s.followers / 40) : 0), trend: s.sample ? Math.round(s.followers / 100) : 0 }; });
       },
@@ -291,8 +291,9 @@
         if (!v.error) { const t = {}; v.data.forEach((x) => { const sid = x.chapters?.story_id; t[sid] = (t[sid] || 0) + x.views; }); list.forEach((s) => (s.views = t[s.id] || 0)); }
         // Total words per story (scheduled chapters included), for the dashboard and the contest's word cap.
         if (list.length) {
-          const w = await sb.from("chapters").select("story_id,word_count").in("story_id", list.map((s) => s.id));
-          if (!w.error) { const t = {}; w.data.forEach((c) => { t[c.story_id] = (t[c.story_id] || 0) + (c.word_count || 0); }); list.forEach((s) => (s.words = t[s.id] || 0)); }
+          const w = await sb.from("chapters").select("story_id,word_count,publish_at,hidden").in("story_id", list.map((s) => s.id));
+          if (!w.error) { const t = {}; w.data.forEach((c) => { t[c.story_id] = (t[c.story_id] || 0) + (c.word_count || 0); }); const out = new Set(w.data.filter((c) => !c.hidden && !(c.publish_at && new Date(c.publish_at) > new Date())).map((c) => c.story_id));
+            list.forEach((s) => { s.words = t[s.id] || 0; s.isPublic = out.has(s.id); }); }
         }
         return list;
       },
@@ -356,11 +357,12 @@
       // ----- discovery engine (needs supabase/2026-11-23-engine.sql; returns null/empty before that) -----
       // Search, tag and author pages. Only stories a stranger could read right now: at least one published chapter and not
       // taken down. The row rules hide other people's; an author's own taken-down stories are dropped here too.
+      // With nothing to look for, it returns every such story (the home page).
       async catalog({ q, tag, author, ids = [] }) {
-        const get = (build) => build(sb.from("story_cards").select("*").gt("chapter_count", 0)).order("last_chapter_at", { ascending: false }).limit(200);
+        const get = (build) => build(sb.from("story_cards").select("*").gt("chapter_count", 0)).order("last_chapter_at", { ascending: false }).limit(300);
         const like = "%" + (q || "").replace(/\*/g, " ").trim().replace(/[\\%_]/g, "\\$&") + "%";       // typed %, _ and \ are plain text, not wildcards
         const quoted = '{"' + (tag || "").replace(/[\\"]/g, "\\$&") + '"}';
-        const asks = tag ? [get((x) => x.contains("tags", quoted))]
+        const asks = q == null && !tag && !author ? [get((x) => x)] : tag ? [get((x) => x.contains("tags", quoted))]
           : author ? [get((x) => x.eq("author_id", author))]
           : like === "%%" ? [] : [get((x) => x.ilike("title", like)), get((x) => x.ilike("pen_name", like)), ...(ids.length ? [get((x) => x.in("id", ids))] : [])];
         const down = me ? sb.from("stories").select("id").eq("author_id", me.id).eq("hidden", true) : { data: [] };
@@ -370,9 +372,7 @@
         return [...seen.values()].map(fromCard);
       },
       async discover() {
-        const res = await sb.from("story_cards").select("*").limit(300);
-        if (res.error) { console.warn("Discovery lists off:", res.error.message); return null; }
-        return res.data.map(fromCard);
+        try { return await this.catalog({}); } catch (e) { console.warn("Discovery lists off:", e.message); return null; }
       },
       async storyExtras(id, mine) {
         const x = { rating: null, ratingCount: 0, myStars: 0, reviews: [], myReview: null, supportUrl: "", scheduled: {}, on: false };

@@ -75,13 +75,13 @@
 
   async function home() {
     const disc = DB.discover ? await DB.discover().catch(() => null) : null;
-    const everything = disc || (await DB.listStories());
+    // A story is listed only once a reader can open at least one chapter. DB.discover already does this; the filter covers the fallback.
+    const everything = (disc || (await DB.listStories())).filter((s) => s.chapterCount > 0);
     await withClassics(everything);
-    const classics = everything.filter((s) => s.classic && s.chapterCount > 0);
+    const classics = everything.filter((s) => s.classic);
     const stories = everything.filter((s) => !s.classic);
     if (!stories.length && !classics.length) return INTRO + contestBanner() + `<section class="hero band"><div class="wrap"><div><div class="kicker">Opening soon</div><h2 class="heroh">Military sci-fi and fantasy, one chapter at a time</h2><p>Be one of the first authors on Salvo.</p><a class="btn" href="#write">Post the first story</a></div></div></section>`;
-    const live = stories.filter((s) => s.chapterCount > 0);
-    const pool = live.length ? live : stories.length ? stories : classics;
+    const pool = stories.length ? stories : classics;
     const fid = DB.featuredId ? await DB.featuredId().catch(() => null) : null;
     const f = everything.find((s) => s.id === fid) || [...pool].sort((a, b) => (b.trend || 0) - (a.trend || 0) || b.followers - a.followers)[0];
     const lists = disc ? LISTS.filter(([key]) => key !== "rated" || stories.some((s) => s.ratingCount)) : [LISTS[0]];
@@ -169,7 +169,7 @@
       const form = me && !st.mine ? `<details class="panel" ${mineR ? "" : ""}><summary><b>${mineR ? "Edit your review" : "Write a review"}</b></summary><form id="revform" class="mt" data-id="${st.id}"><label>Title <span class="meta">(optional)</span><input id="revtitle" maxlength="120" value="${esc(mineR ? mineR.title : "")}"></label><label>Review<textarea id="revbody" required minlength="20" maxlength="10000">${esc(mineR ? mineR.body : "")}</textarea></label><p class="note">At least 20 characters. Your star rating shows with your review.</p><div class="row"><button class="btn" type="submit">${mineR ? "Update review" : "Post review"}</button>${mineR ? `<button class="btn ghost" type="button" id="revdel">Delete</button>` : ""}</div></form></details>` : !me ? `<p class="meta"><a href="#signin">Sign in</a> to write a review.</p>` : "";
       reviews = `<h2 class="mt">Reviews (${x.reviews.length})</h2>${form}${x.reviews.map((r) => `<article class="review"><div class="meta"><b>${esc(r.name)}</b>${r.stars ? " · " + "★".repeat(r.stars) + "☆".repeat(5 - r.stars) : ""} · ${esc(new Date(r.at).toLocaleDateString())}${r.edited ? " · edited" : ""}</div>${r.title ? `<h3>${esc(r.title)}</h3>` : ""}<p>${esc(r.body).replace(/\n/g, "<br>")}</p></article>`).join("") || '<p class="note">No reviews yet.</p>'}`;
     }
-    return `<section class="band"><div class="wrap sgrid">${cover(st)}<div><h1 class="page">${esc(st.title)}</h1><div class="meta">by ${st.authorId && !st.classic ? `<a href="#author-${esc(st.authorId)}">${esc(st.author)}</a>` : esc(st.author)} · ${k(st.followers)} followers · ${storyWords(st).toLocaleString()} words · updated ${ago(st.ago)}${ratingLine}</div>${st.classic ? `<p class="note classicnote"><span class="pill classic">Classic</span> A public-domain work by ${esc(st.classic)}, posted by Salvo for new readers to enjoy.</p>` : ""}${tagLinks(st)}<p class="blurb">${esc(st.blurb)}</p>
+    return `<section class="band"><div class="wrap sgrid">${cover(st)}<div><h1 class="page">${esc(st.title)}</h1>${st.mine && !pub.length ? `<p>${NOTYET}</p>${notYetNote(Object.values(sched))}` : ""}<div class="meta">by ${st.authorId && !st.classic ? `<a href="#author-${esc(st.authorId)}">${esc(st.author)}</a>` : esc(st.author)} · ${k(st.followers)} followers · ${storyWords(st).toLocaleString()} words · updated ${ago(st.ago)}${ratingLine}</div>${st.classic ? `<p class="note classicnote"><span class="pill classic">Classic</span> A public-domain work by ${esc(st.classic)}, posted by Salvo for new readers to enjoy.</p>` : ""}${tagLinks(st)}<p class="blurb">${esc(st.blurb)}</p>
     ${rateBox}
     <div class="row gap">${pub.length ? `<a class="btn" href="#read-${st.id}-${next}">${last ? "Continue, chapter " + next : "Read chapter 1"}</a>` : ""}<button class="btn ghost" id="follow">${fol ? "Following" : "Follow"}</button>${support}${me && me.admin && DB.setFeatured ? (isFeat ? `<span class="pill feat">Featured on home page</span><button class="btn ghost" id="unfeature">Back to my book</button>` : `<button class="btn ghost" id="feature" data-id="${st.id}">Feature on home page</button>`) : ""}${me && me.admin && DB.setClassic ? (st.classic ? `<button class="btn ghost" id="unclassic" data-id="${st.id}">Remove from Classics</button>` : `<button class="btn ghost" id="mkclassic" data-id="${st.id}">Mark as classic</button>`) : ""}${st.mine && !st.classic && st.chapters.length && DB.setContestEntry && contestState() === "open" ? (st.tags.includes(CONTEST_TAG) ? `<button class="btn ghost" id="contestout" data-id="${st.id}">Withdraw from contest</button>` : st.tags.includes(AI_TAG) ? `<button class="btn ghost" disabled title="AI-assisted stories can't be entered in the contest">Not eligible for the contest (AI-assisted)</button>` : storyWords(st) > CONTEST.maxWords ? `<button class="btn ghost" disabled title="The contest limit is ${CONTEST.maxWords.toLocaleString()} words">Too long for the contest</button>` : `<button class="btn ghost" id="contestin" data-id="${st.id}">Enter the contest</button>`) : ""}${st.mine && !st.classic && DB.setTag ? `<button class="btn ghost" id="aitoggle" data-id="${st.id}" data-on="${st.tags.includes(AI_TAG) ? "1" : ""}">${st.tags.includes(AI_TAG) ? "Remove AI-assisted label" : "Mark as AI-assisted"}</button>` : ""}${st.mine && !st.classic && DB.setTag ? `<button class="btn ghost" id="adulttoggle" data-id="${st.id}" data-on="${st.tags.includes(ADULT_TAG) ? "1" : ""}">${st.tags.includes(ADULT_TAG) ? "Remove Adult content label" : "Mark as Adult content"}</button>` : ""}${st.mine && DB.deleteStory ? `<button class="btn ghost danger" id="delstory" data-id="${st.id}">Delete story</button>` : ""}${st.mine ? `<a class="btn ghost" href="#write">Post a chapter</a><a class="btn ghost" href="#import-${st.id}">Import chapters</a><label class="btn ghost filebtn">${st.coverUrl ? "Change cover" : "Add a cover"}<input type="file" id="coverfile" accept="image/*" data-id="${st.id}"></label>` : `<button class="btn ghost" data-report="story" data-id="${st.id}">Report</button>`}</div>
     ${st.mine && st.chapters.some((c) => c.views != null) ? `<p class="meta">Views are visible to you only. Total: ${k(st.chapters.reduce((a, c) => a + (c.views || 0), 0))} · <a href="#mybooks">All your books</a></p>` : ""}
@@ -215,6 +215,10 @@
     return `<section class="band"><div class="wrap">${H1("Your library")}<div class="list narrow">${f.map(row).join("") || '<p class="note">You are not following any stories yet. Tap Follow on a story to keep it here.</p>'}</div></div></section>`;
   }
 
+  // For the author's own pages: a story readers can't find yet, because no chapter is out.
+  const NOTYET = ' <span class="pill">Not public yet</span>';
+  const notYetNote = (whens) => `<p class="note">Only you can see this in your lists. Readers will find it ${whens.length ? "when its first chapter goes live, " + esc(fmtWhen(whens.sort((a, b) => new Date(a) - new Date(b))[0])) : "once its first chapter is published"}.</p>`;
+
   // My books: every story the signed-in author owns, with its numbers in one place. Only the author sees this.
   async function mybooks() {
     if (!me) return signInFirst("see your books");
@@ -222,8 +226,9 @@
     await withClassics(list);
     const num = (n) => (+n || 0).toLocaleString(), sum = (st, f) => st.chapters.reduce((a, c) => a + c[f], 0);
     const cell = (n, l) => `<div><dt>${l}</dt><dd class="num">${n}</dd></div>`;
-    const book = (st) => `<article class="panel book"><a class="bookcover" href="#story-${st.id}" tabindex="-1" aria-hidden="true">${cover(st)}</a><div>
-      <h2><a href="#story-${st.id}">${esc(st.title)}</a>${st.classic ? ' <span class="pill classic">Classic</span>' : ""}${st.hidden ? ' <span class="pill">Taken down</span>' : ""}</h2>
+    const waiting = (st) => !st.hidden && !st.chapters.some((c) => !c.when && !c.hidden);
+    const book = (st) => `<article class="panel book ${waiting(st) ? "waiting" : ""}"><a class="bookcover" href="#story-${st.id}" tabindex="-1" aria-hidden="true">${cover(st)}</a><div>
+      <h2><a href="#story-${st.id}">${esc(st.title)}</a>${st.classic ? ' <span class="pill classic">Classic</span>' : ""}${st.hidden ? ' <span class="pill">Taken down</span>' : ""}${waiting(st) ? NOTYET : ""}</h2>${waiting(st) ? notYetNote(st.chapters.filter((c) => c.when && !c.hidden).map((c) => c.when)) : ""}
       <dl class="booknums">${cell(num(st.chapters.length), "Chapters")}${cell(num(sum(st, "views")), "Views")}${cell(num(st.followers), "Followers")}${cell(st.rating == null ? "None yet" : `★ ${st.rating.toFixed(1)} <span class="meta">(${num(st.ratingCount)})</span>`, "Rating")}${cell(num(st.reviews), "Reviews")}${cell(num(sum(st, "comments")), "Comments")}</dl></div>
       ${st.chapters.length ? `<details ${list.length === 1 ? "open" : ""}><summary><b>Chapter by chapter</b></summary><table class="booktable"><thead><tr><th scope="col">Chapter</th><th scope="col">Views</th><th scope="col">Comments</th></tr></thead><tbody>${st.chapters.map((c) => `<tr><th scope="row"><a href="#read-${st.id}-${c.n}">${c.n}. ${esc(c.title)}</a>${c.when ? ` <span class="pill">Scheduled · ${esc(fmtWhen(c.when))}</span>` : ""}${c.hidden ? ' <span class="pill">Taken down</span>' : ""}</th><td class="num">${num(c.views)}</td><td class="num">${num(c.comments)}</td></tr>`).join("")}</tbody></table></details>` : `<p class="note">No chapters yet. <a href="#write">Post the first one</a>.</p>`}</article>`;
     return `<section class="band"><div class="wrap">${H1("My books")}<p class="meta">Your stories and their numbers. Only you can see this page. Your own visits while signed in don't count as views.</p>${list.map(book).join("") || `<p>You haven't posted a story yet.</p><a class="btn" href="#write">Start a story</a>`}</div></section>`;
@@ -238,15 +243,15 @@
       ${contestState() === "open" ? `<label class="tick"><input type="checkbox" id="scontest" checked> Enter it in the ${esc(CONTEST.name)} <span class="meta">(up to ${CONTEST.maxWords.toLocaleString()} words)</span></label><p class="note" id="saiwarn" hidden>AI-assisted stories can't be entered in the contest, so this is switched off.</p>` : ""}</div>
     <button class="btn" type="submit" id="sgo">${short ? "Publish story" : "Create story"}</button></form>
     <form id="chform"><h2>Post a chapter</h2>${mine.length ? `<p class="note"><b>Already written it?</b> <a href="#import">Import a whole book</a> from a Word file or pasted text, and Salvo splits it into chapters for you.</p><label>Story<select id="cstory">${mine.map((s) => `<option value="${s.id}">${esc(s.title)}</option>`).join("")}</select></label><label>Chapter title<input id="ctitle" required maxlength="100"></label><label>Chapter text<textarea id="cbody" class="tall" required maxlength="100000"></textarea></label><label>Publish at <span class="meta">(optional, leave empty to publish now)</span><input id="cwhen" type="datetime-local"></label><p class="note">Leave a blank line between paragraphs.</p><label>Author's note <span class="meta">(optional, shown after the chapter)</span><textarea id="cnote" class="short" maxlength="5000" placeholder="Thanks for reading! Next chapter Friday."></textarea></label><button class="btn" type="submit">Publish chapter</button>
-    <h2 class="mt">Your stories</h2><p><a href="#mybooks">See views, ratings and comments for all your books</a></p>${mine.map((s) => `<a class="chap" href="#story-${s.id}"><span>${esc(s.title)}</span><span class="meta num">${s.chapterCount} ch${s.words != null ? " · " + s.words.toLocaleString() + " words" : ""} · ${k(s.followers)} followers${s.views != null ? " · " + k(s.views) + " views" : ""}</span></a>`).join("")}` : '<p class="note">Create a story first, then post chapters to it here.</p>'}</form></div></div></section>`;
+    <h2 class="mt">Your stories</h2><p><a href="#mybooks">See views, ratings and comments for all your books</a></p>${mine.map((s) => `<a class="chap ${s.isPublic === false ? "sched" : ""}" href="#story-${s.id}"><span>${esc(s.title)}${s.isPublic === false ? NOTYET : ""}</span><span class="meta num">${s.chapterCount} ch${s.words != null ? " · " + s.words.toLocaleString() + " words" : ""} · ${k(s.followers)} followers${s.views != null ? " · " + k(s.views) + " views" : ""}</span></a>`).join("")}` : '<p class="note">Create a story first, then post chapters to it here.</p>'}</form></div></div></section>`;
   }
 
   let contestJustEntered = null;
   async function contest() {
     const state = contestState();
-    const all = await DB.listStories();
+    const all = await DB.catalog({ tag: CONTEST_TAG });
     await withClassics(all);
-    const entries = all.filter((s) => !s.classic && s.tags.includes(CONTEST_TAG));
+    const entries = all.filter((s) => !s.classic);
     // How to enter, always shown: most entrants arrive cold from a contest listing.
     const howto = `<div class="panel"><h2>How to enter</h2><ol class="steps">
       <li>${me ? "You're signed in as <b>" + esc(me.pen || "a writer") + "</b>." : `<a href="#signin">Create a free account</a> (just your email, no password).`}</li>
@@ -263,7 +268,7 @@
         const aiOwn = own.some((s) => !s.classic && !s.tags.includes(CONTEST_TAG) && s.tags.includes(AI_TAG));
         const over = (s) => s.words != null && s.words > CONTEST.maxWords;
         const firstOk = mine.find((s) => !over(s));
-        const done = just ? `<div class="panel okpanel"><h2>✓ You're entered</h2><p><b>${esc(just.title)}</b> is in the ${esc(CONTEST.name)}. Good luck! It's listed under Entries below, and you can withdraw it from <a href="#story-${just.id}">its page</a>.</p></div>` : "";
+        const done = just ? `<div class="panel okpanel"><h2>✓ You're entered</h2><p><b>${esc(just.title)}</b> is in the ${esc(CONTEST.name)}. Good luck! It's ${just.isPublic === false ? "not public yet, so it joins the Entries list once its first chapter is published. You can" : "listed under Entries below, and you can"} withdraw it from <a href="#story-${just.id}">its page</a>.</p></div>` : "";
         enter = done + (mine.length
           ? `<form id="contestform" class="panel"><h2>Enter ${just ? "another" : "a"} story</h2><label>Your story<select id="contestpick">${mine.map((s) => `<option value="${s.id}" ${over(s) ? "disabled" : ""} ${s === firstOk ? "selected" : ""}>${esc(s.title)} (${s.words != null ? s.words.toLocaleString() + " words" : s.chapterCount + " ch"}${over(s) ? ", over the limit" : ""})</option>`).join("")}</select></label>
             ${mine.some(over) ? `<p class="warn">Stories over ${CONTEST.maxWords.toLocaleString()} words can't be entered. Trim it, or post a shorter piece as a new story.</p>` : ""}
