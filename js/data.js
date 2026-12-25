@@ -106,7 +106,7 @@
       async markUpdatesSeen() { U.seen = Date.now(); save(); },
       async saveProgress(id, n) { U.prog = U.prog || {}; U.prog[id] = { n, at: Date.now() }; save(); },
       async myProgress() { return { ...(U.prog || {}) }; },
-      async featuredId() { return U.featured || (U.mine.find((s) => s.chapters.length) || {}).id || null; },
+      async featuredId() { return U.featured || null; },
       async setFeatured(id) { U.featured = id || null; save(); },
       async classics() { return { ...(U.classics || {}) }; },
       async announcement() { return U.announcement || ""; },
@@ -426,8 +426,9 @@
         const res = await sb.from("reading_progress").select("story_id,chapter_n,updated_at").eq("user_id", me.id);
         return res.error ? {} : Object.fromEntries(res.data.map((r) => [r.story_id, { n: r.chapter_n, at: +new Date(r.updated_at) }]));
       },
-      async featuredId() { const { data, error } = await sb.rpc("featured_story"); return error ? null : data || null; },
-      async setFeatured(id) { need(); ok(await sb.from("site_settings").upsert({ key: "featured_story", value: id || null })); },
+      // The owner's pick for the home page's top spot; null means Salvo chooses (see home() in app.js).
+      async featuredId() { const { data, error } = await sb.from("site_settings").select("value").eq("key", "featured_story").maybeSingle(); return error || !data ? null : data.value || null; },
+      async setFeatured(id) { need(); ok(id ? await sb.from("site_settings").upsert({ key: "featured_story", value: id }) : await sb.from("site_settings").delete().eq("key", "featured_story")); },
       // Home-page announcement: site_settings key "announcement" (plain text, or JSON {"title","body"}). Empty = no bar.
       async announcement() {
         const { data, error } = await sb.from("site_settings").select("value").eq("key", "announcement").maybeSingle();

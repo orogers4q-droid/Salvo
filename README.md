@@ -42,6 +42,12 @@ Once you've done that, a **Stats** link appears in the menu for you and nobody e
 
 The search box in every page's header finds stories by part of the title or author's name (`#search=words`). Tags on a story page, and the tag buttons on the home page, open every story with that tag (`#tag=Naval`). An author's name opens their stories (`#author-ID`). **Everywhere readers find stories** (home page, search, tags, author pages, contest entries, landing pages), a story appears only once at least one chapter is published and it hasn't been taken down. A scheduled first chapter brings its story in by itself when its time comes. Until then the author sees it marked "Not public yet" on their own pages. Visitor counts record that a search happened, never the words.
 
+## Featured story, Trending and Top rated
+
+- **Featured story:** the owner's pick always wins: open a story and press **Feature on home page**. **Let Salvo choose** (on that story's page or the home page) clears the pick, and the top trending story leads instead. Stories labelled Adult content only lead if picked. The owner sees a line under the featured story saying which it is.
+- **Trending:** new followers, new ratings and reads from the last 7 days. Reads count for less and less as they grow, and only whole points are public, so authors' view numbers stay private. Needs `supabase/2026-12-25-trending.sql`; reads count from the day it's run.
+- **Top rated:** stories with at least 3 ratings come first, and many good ratings beat a few perfect ones.
+
 ## My books page
 
 `#mybooks` (in the menu once you're signed in) shows each author all their own stories with chapters, views, followers, ratings, reviews and comments, plus views and comments for each chapter. It only reads what's already recorded, and the database's row rules keep each author's views private to them.
@@ -89,6 +95,7 @@ Reports go to the `reports` table. To take something down, set `hidden = true` o
 
 - When you add a dated update, add it to `schema.sql` and `fresh-start.sql` too, or a rebuilt database will be missing it.
 - `supabase/2026-12-17-security-check.sql` is read-only. It lists anything that looks like misuse; no rows means nothing found.
+- `supabase/2026-12-25-trending.sql` adds private daily read counts for Trending and removes the old featured-story function. Run it once, after the two below.
 - `supabase/2026-12-22-security-2.sql` sets follow times in the database, makes the spam limits count deleted posts, caps counted views at 120 an hour per chapter, and keeps AI-assisted stories out of the contest. Run it once, after the one below.
 - `supabase/2026-12-17-security.sql` (run on the live site Dec 16, 2026) stops authors moving chapters into other people's stories, readers moving ratings/reviews onto their own story, back-dated posts slipping past the spam limits, and comments on hidden chapters.
 - Visitor counts: GoatCounter (site code `salvoserials`, dashboard at salvoserials.goatcounter.com). `js/stats.js` sets it up (on the home page each `#` route counts as a page; sign-in tokens in the address are never sent) and `js/vendor/goatcounter-count.js` is GoatCounter's script, self-hosted. Every page loads both, and every page's Content-Security-Policy allows `https://salvoserials.goatcounter.com`. New pages need both script tags and that CSP entry.
