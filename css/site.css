@@ -255,3 +255,11 @@ label.tick input{width:auto;min-height:0}
 .book summary::-webkit-details-marker{display:none}
 .book summary::before{content:"▸";display:inline-block;width:1.2em;color:var(--sig)}
 .book details[open] summary::before{content:"▾"}
+.search{display:flex;gap:6px;flex:0 1 280px;margin:0}
+.search input{min-width:0;padding:8px 10px;min-height:40px}
+.search button{flex:none;border:0;border-radius:6px;padding:0 12px;min-height:40px;font-weight:600;background:var(--sand);color:#2a3120;cursor:pointer}
+a.chip{display:inline-flex;align-items:center;text-decoration:none}
+a.tag{text-decoration:none}
+a.tag:hover{text-decoration:underline}
+.authors{margin:0 0 8px}
+@media(max-width:600px){.search{flex:1 1 0;min-width:0}.search button{padding:0 9px}}

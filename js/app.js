@@ -1,4 +1,4 @@
-// Salvo front end: hash routes (#home, #story-ID, #read-ID-N, #library, #write, #import, #import-ID, #contest, #signin, #adfree, #privacy, #terms, #mybooks).
+// Salvo front end: hash routes (#home, #story-ID, #read-ID-N, #library, #write, #import, #import-ID, #contest, #signin, #adfree, #privacy, #terms, #mybooks, #search=WORDS, #tag=TAG, #author-ID).
 (function () {
   // --- Short-fiction contest. Edit the dates and prizes here; the contest page and banner follow. ---
   const CONTEST = {
@@ -30,7 +30,7 @@
   const ago = (m) => (m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago");
   const k = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n));
   const H1 = (t) => `<h1 class="page">${esc(t)}</h1>`;
-  let listMode = "latest", inboxView = "open", lastPage = "", lastNote = "", size = 18, filter = "", me = null, follows = [], token = 0, toastT = null;
+  let listMode = "latest", inboxView = "open", lastPage = "", lastNote = "", size = 18, me = null, follows = [], token = 0, toastT = null;
   try { size = +localStorage.getItem("salvo.size") || 18; } catch (e) {}
 
   const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("show"), Math.max(2400, t.length * 60)); };
@@ -54,6 +54,9 @@
   }
   const TAG_LOOK = { [AI_TAG]: [" ai", "The author used an AI tool to write or rewrite part of this story"], [ADULT_TAG]: [" adult", "This story contains sexual content between adults"] };
   const tagHtml = (st) => `<div class="tags">${st.tags.map((t) => { const l = TAG_LOOK[t]; return `<span class="tag${l ? l[0] : ""}"${l ? ` title="${l[1]}"` : ""}>${esc(t)}</span>`; }).join("")}</div>`;
+  const tagLink = (t) => "#tag=" + encodeURIComponent(t);
+  // Same tags, as links to every story with that tag (cards are links already, so only the story page uses this).
+  const tagLinks = (st) => tagHtml(st).replace(/<span class="tag/g, '<a class="tag').replace(/<\/span>/g, "</a>").replace(/<a class="tag/g, ((i) => () => `<a href="${esc(tagLink(st.tags[i++]))}" class="tag`)(0));
   const item = (st) => `<a class="item" href="#story-${st.id}">${cover(st)}<div><h3>${esc(st.title)}</h3><div class="meta">${esc(st.author)} · ${st.chapterCount} ch · updated ${ago(st.ago)}${st.rating != null && st.ratingCount ? " · ★ " + (+st.rating).toFixed(1) : ""}</div>${tagHtml(st)}</div></a>`;
   const ad = () => `<div class="ad"><strong>Advertisement</strong>Ad space · <a href="#adfree">Remove ads</a></div>`;
   const signInFirst = (what) => `<section class="band"><div class="wrap signin">${H1("Sign in to " + what)}<p>It's free. We'll email you a link, no password needed.</p><a class="btn" href="#signin">Sign in</a></div></section>`;
@@ -83,7 +86,7 @@
     const f = everything.find((s) => s.id === fid) || [...pool].sort((a, b) => (b.trend || 0) - (a.trend || 0) || b.followers - a.followers)[0];
     const lists = disc ? LISTS.filter(([key]) => key !== "rated" || stories.some((s) => s.ratingCount)) : [LISTS[0]];
     const cur = lists.find(([key]) => key === listMode) || lists[0];
-    let list = stories.filter((s) => !filter || s.tags.includes(filter));
+    let list = [...stories];
     if (disc) { if (cur[0] === "rated") list = list.filter((s) => s.ratingCount); list = list.sort(cur[2]); }
     const top = [...stories].sort((a, b) => b.followers - a.followers).slice(0, 5);
     let cont = "";
@@ -96,9 +99,50 @@
     return INTRO + contestBanner() + `<section class="hero band"><div class="wrap"><div><div class="kicker">${f.classic ? "Featured classic" : "Featured serial"}</div><h2 class="heroh">${esc(f.title)}</h2><p>${esc(f.blurb)}</p><div class="meta hero-meta">${esc(f.author)} · ${k(f.followers)} followers · ${f.chapterCount} chapters${f.rating != null ? " · ★ " + (+f.rating).toFixed(1) : ""}</div><div class="row"><a class="btn" href="#read-${f.id}-1">Start reading</a><a class="btn ghost" href="#story-${f.id}">Chapters</a></div></div>${cover(f)}</div></section>
     <section class="band"><div class="wrap">
     ${lists.length > 1 ? `<div class="tabs" role="tablist" aria-label="Story lists">${lists.map(([key, label]) => `<button role="tab" aria-selected="${key === cur[0]}" class="tab ${key === cur[0] ? "on" : ""}" data-list="${key}">${label}</button>`).join("")}</div>` : ""}
-    <div class="chips" role="group" aria-label="Filter by tag"><button class="chip ${filter ? "" : "on"}" data-tag="">All</button>${TAGS.map((t) => `<button class="chip ${filter === t ? "on" : ""}" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-    <div class="cols"><div><h2>${cur[1]}</h2><div class="list">${list.map(item).join("") || `<p class="note">${cur[0] === "rated" ? "No rated stories with this tag yet." : `No stories with this tag yet. <a href="#write">Be the first to post one.</a>`}</p>`}</div>${stories.some((s) => s.sample) ? '<p class="note">Sample stories written to show the layout.</p>' : ""}</div>
+    ${tagChips("")}
+    <div class="cols"><div><h2>${cur[1]}</h2><div class="list">${list.map(item).join("") || `<p class="note">${cur[0] === "rated" ? "No rated stories yet." : `No stories here yet. <a href="#write">Be the first to post one.</a>`}</p>`}</div>${stories.some((s) => s.sample) ? '<p class="note">Sample stories written to show the layout.</p>' : ""}</div>
     <aside class="side">${cont}<div class="panel"><h2>Most followed</h2>${top.map((s, i) => `<a class="rank" href="#story-${s.id}"><b>${i + 1}</b><span>${esc(s.title)}</span><span class="meta num">${k(s.followers)}</span></a>`).join("")}</div>${ad()}<div class="panel"><h2>Write for Salvo</h2><p class="tight">Post your military sci-fi or fantasy serial, chapter by chapter.</p><a class="btn" href="#write">Start a story</a></div>${contestState() !== "closed" ? `<div class="panel"><h2>Short fiction contest</h2><p class="tight">Up to ${CONTEST.maxWords.toLocaleString()} words. Prizes ${CONTEST.prizes.join(", ")}.</p><a class="btn ghost" href="#contest">See the rules</a></div>` : ""}</aside></div></div></section>` + shelf;
+  }
+
+  // ---- Search, tags and authors. The address holds the search (#search=, #tag=, #author-), so results can be shared and Back works. ----
+  const tagChips = (cur) => `<nav class="chips" aria-label="Filter by tag"><a class="chip ${cur ? "" : "on"}" href="#home">All</a>${[...TAGS, ...(cur && !TAGS.includes(cur) ? [cur] : [])].map((t) => `<a class="chip ${cur === t ? "on" : ""}" ${cur === t ? 'aria-current="page"' : ""} href="${esc(tagLink(t))}">${esc(t)}</a>`).join("")}</nav>`;
+  const result = (st) => `<a class="item" href="#story-${st.id}">${cover(st)}<div><h3>${esc(st.title)}</h3><div class="meta">${esc(st.author)} · ${st.chapterCount} ch${st.rating != null && st.ratingCount ? " · ★ " + (+st.rating).toFixed(1) : ""}${st.classic ? ' · <span class="pill classic">Classic</span>' : ""}</div><p class="tight">${esc(st.blurb)}</p>${tagHtml(st)}</div></a>`;
+  const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+
+  async function searchPage(q) {
+    q = q.replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!q) return `<section class="band"><div class="wrap">${H1("Search")}<p>Type part of a story's title or an author's name in the search box above.</p></div></section>`;
+    const has = (t) => t.toLowerCase().includes(q.toLowerCase());
+    // Classics are posted by the owner but credited to their original author, so that's the name to match.
+    const credits = DB.classics ? await DB.classics().catch(() => ({})) : {};
+    const all = await DB.catalog({ q, ids: Object.keys(credits).filter((id) => has(credits[id])) });
+    await withClassics(all);
+    const list = all.filter((s) => has(s.title) || has(s.author));
+    const authors = new Map();
+    list.filter((s) => !s.classic && has(s.author)).forEach((s) => { const a = authors.get(s.authorId) || { id: s.authorId, name: s.author, n: 0 }; a.n++; authors.set(s.authorId, a); });
+    if (!list.length) return `<section class="band"><div class="wrap">${H1("Search")}<p>Nothing found for <b>${esc(q)}</b>. Try fewer letters, or <a href="#home">browse all stories</a>.</p></div></section>`;
+    return `<section class="band"><div class="wrap">${H1("Search")}<p class="meta">Results for <b>${esc(q)}</b></p>
+    ${authors.size ? `<h2>Authors</h2><div class="narrow authors">${[...authors.values()].map((a) => `<a class="chap" href="#author-${esc(a.id)}"><span>${esc(a.name)}</span><span class="meta num">${plural(a.n, "story", "stories")}</span></a>`).join("")}</div>` : ""}
+    <h2 class="mt">Stories</h2><div class="list">${list.map(result).join("")}</div></div></section>`;
+  }
+
+  async function tagPage(tag) {
+    let list = await DB.catalog({ tag });
+    await withClassics(list);
+    const lists = LISTS.filter(([key]) => list.some((s) => s.createdAt) ? key !== "rated" || list.some((s) => s.ratingCount) : key === LISTS[0][0]);
+    const cur = lists.find(([key]) => key === listMode) || lists[0];
+    if (lists.length > 1) { if (cur[0] === "rated") list = list.filter((s) => s.ratingCount); list.sort(cur[2]); }
+    return `<section class="band"><div class="wrap">${H1(tag)}
+    ${lists.length > 1 ? `<div class="tabs" role="tablist" aria-label="Story lists">${lists.map(([key, label]) => `<button role="tab" aria-selected="${key === cur[0]}" class="tab ${key === cur[0] ? "on" : ""}" data-list="${key}">${label}</button>`).join("")}</div>` : ""}
+    ${tagChips(tag)}<div class="list">${list.map(result).join("") || `<p class="note">No stories with this tag yet. <a href="#home">Browse all stories</a>.</p>`}</div></div></section>`;
+  }
+
+  async function authorPage(id) {
+    const list = await DB.catalog({ author: id });
+    await withClassics(list);
+    const own = list.filter((s) => !s.classic);
+    if (!own.length) return `<section class="band"><div class="wrap">${H1("Author")}<p>This author has no stories to read right now. <a href="#home">Browse all stories</a>.</p></div></section>`;
+    return `<section class="band"><div class="wrap">${H1(own[0].author)}<p class="meta">${plural(own.length, "story", "stories")} on Salvo</p><div class="list">${own.map(result).join("")}</div></div></section>`;
   }
 
   const starPicker = (mine) => `<div class="picker" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="${mine === n}" aria-label="${n} star${n > 1 ? "s" : ""}" class="star ${n <= mine ? "on" : ""}" data-rate="${n}">★</button>`).join("")}${mine ? `<button type="button" class="linkbtn" data-rate="0">Clear</button>` : ""}</div>`;
@@ -125,7 +169,7 @@
       const form = me && !st.mine ? `<details class="panel" ${mineR ? "" : ""}><summary><b>${mineR ? "Edit your review" : "Write a review"}</b></summary><form id="revform" class="mt" data-id="${st.id}"><label>Title <span class="meta">(optional)</span><input id="revtitle" maxlength="120" value="${esc(mineR ? mineR.title : "")}"></label><label>Review<textarea id="revbody" required minlength="20" maxlength="10000">${esc(mineR ? mineR.body : "")}</textarea></label><p class="note">At least 20 characters. Your star rating shows with your review.</p><div class="row"><button class="btn" type="submit">${mineR ? "Update review" : "Post review"}</button>${mineR ? `<button class="btn ghost" type="button" id="revdel">Delete</button>` : ""}</div></form></details>` : !me ? `<p class="meta"><a href="#signin">Sign in</a> to write a review.</p>` : "";
       reviews = `<h2 class="mt">Reviews (${x.reviews.length})</h2>${form}${x.reviews.map((r) => `<article class="review"><div class="meta"><b>${esc(r.name)}</b>${r.stars ? " · " + "★".repeat(r.stars) + "☆".repeat(5 - r.stars) : ""} · ${esc(new Date(r.at).toLocaleDateString())}${r.edited ? " · edited" : ""}</div>${r.title ? `<h3>${esc(r.title)}</h3>` : ""}<p>${esc(r.body).replace(/\n/g, "<br>")}</p></article>`).join("") || '<p class="note">No reviews yet.</p>'}`;
     }
-    return `<section class="band"><div class="wrap sgrid">${cover(st)}<div><h1 class="page">${esc(st.title)}</h1><div class="meta">by ${esc(st.author)} · ${k(st.followers)} followers · ${storyWords(st).toLocaleString()} words · updated ${ago(st.ago)}${ratingLine}</div>${st.classic ? `<p class="note classicnote"><span class="pill classic">Classic</span> A public-domain work by ${esc(st.classic)}, posted by Salvo for new readers to enjoy.</p>` : ""}${tagHtml(st)}<p class="blurb">${esc(st.blurb)}</p>
+    return `<section class="band"><div class="wrap sgrid">${cover(st)}<div><h1 class="page">${esc(st.title)}</h1><div class="meta">by ${st.authorId && !st.classic ? `<a href="#author-${esc(st.authorId)}">${esc(st.author)}</a>` : esc(st.author)} · ${k(st.followers)} followers · ${storyWords(st).toLocaleString()} words · updated ${ago(st.ago)}${ratingLine}</div>${st.classic ? `<p class="note classicnote"><span class="pill classic">Classic</span> A public-domain work by ${esc(st.classic)}, posted by Salvo for new readers to enjoy.</p>` : ""}${tagLinks(st)}<p class="blurb">${esc(st.blurb)}</p>
     ${rateBox}
     <div class="row gap">${pub.length ? `<a class="btn" href="#read-${st.id}-${next}">${last ? "Continue, chapter " + next : "Read chapter 1"}</a>` : ""}<button class="btn ghost" id="follow">${fol ? "Following" : "Follow"}</button>${support}${me && me.admin && DB.setFeatured ? (isFeat ? `<span class="pill feat">Featured on home page</span><button class="btn ghost" id="unfeature">Back to my book</button>` : `<button class="btn ghost" id="feature" data-id="${st.id}">Feature on home page</button>`) : ""}${me && me.admin && DB.setClassic ? (st.classic ? `<button class="btn ghost" id="unclassic" data-id="${st.id}">Remove from Classics</button>` : `<button class="btn ghost" id="mkclassic" data-id="${st.id}">Mark as classic</button>`) : ""}${st.mine && !st.classic && st.chapters.length && DB.setContestEntry && contestState() === "open" ? (st.tags.includes(CONTEST_TAG) ? `<button class="btn ghost" id="contestout" data-id="${st.id}">Withdraw from contest</button>` : st.tags.includes(AI_TAG) ? `<button class="btn ghost" disabled title="AI-assisted stories can't be entered in the contest">Not eligible for the contest (AI-assisted)</button>` : storyWords(st) > CONTEST.maxWords ? `<button class="btn ghost" disabled title="The contest limit is ${CONTEST.maxWords.toLocaleString()} words">Too long for the contest</button>` : `<button class="btn ghost" id="contestin" data-id="${st.id}">Enter the contest</button>`) : ""}${st.mine && !st.classic && DB.setTag ? `<button class="btn ghost" id="aitoggle" data-id="${st.id}" data-on="${st.tags.includes(AI_TAG) ? "1" : ""}">${st.tags.includes(AI_TAG) ? "Remove AI-assisted label" : "Mark as AI-assisted"}</button>` : ""}${st.mine && !st.classic && DB.setTag ? `<button class="btn ghost" id="adulttoggle" data-id="${st.id}" data-on="${st.tags.includes(ADULT_TAG) ? "1" : ""}">${st.tags.includes(ADULT_TAG) ? "Remove Adult content label" : "Mark as Adult content"}</button>` : ""}${st.mine && DB.deleteStory ? `<button class="btn ghost danger" id="delstory" data-id="${st.id}">Delete story</button>` : ""}${st.mine ? `<a class="btn ghost" href="#write">Post a chapter</a><a class="btn ghost" href="#import-${st.id}">Import chapters</a><label class="btn ghost filebtn">${st.coverUrl ? "Change cover" : "Add a cover"}<input type="file" id="coverfile" accept="image/*" data-id="${st.id}"></label>` : `<button class="btn ghost" data-report="story" data-id="${st.id}">Report</button>`}</div>
     ${st.mine && st.chapters.some((c) => c.views != null) ? `<p class="meta">Views are visible to you only. Total: ${k(st.chapters.reduce((a, c) => a + (c.views || 0), 0))} · <a href="#mybooks">All your books</a></p>` : ""}
@@ -404,9 +448,14 @@
     const t = ++token;
     const h = (location.hash || "#home").slice(1);
     let v = "home", m, job;
+    const said = (t) => { try { return decodeURIComponent(t); } catch (e) { return t; } };
+    $("q").value = h.startsWith("search=") ? said(h.slice(7)) : "";
     if ((m = h.match(/^read-(.+)-(\d+)$/))) { job = read(m[1], +m[2]); v = ""; }
     else if ((m = h.match(/^story-(.+)$/))) { job = story(m[1]); v = ""; }
     else if (/^import(-.+)?$/.test(h)) { v = "write"; job = importPage(h.slice(7) || null); }
+    else if (h.startsWith("search=")) { v = ""; job = searchPage(said(h.slice(7))); }
+    else if (h.startsWith("tag=") && h.length > 4) job = tagPage(said(h.slice(4)));
+    else if ((m = h.match(/^author-([0-9a-f-]+)$/i))) { v = ""; job = authorPage(m[1]); }
     else if (h === "contest") { v = "contest"; job = contest(); }
     else if (h === "short") { v = "write"; job = write(true); }
     else if (["library", "write", "signin", "adfree", "privacy", "terms", "stats", "suggest", "inbox", "updates", "mybooks"].includes(h)) { v = h; job = { mybooks, library, write, signin, adfree, privacy, terms, stats, suggest, inbox, updates }[h](); }
@@ -434,7 +483,6 @@
 
   function bind(m) {
     if ($("impbody") && impCtx) window.SalvoImport.mount(impCtx);
-    app.querySelectorAll(".chip").forEach((b) => (b.onclick = () => { filter = b.dataset.tag; render(); }));
     app.querySelectorAll("[data-report]").forEach((b) => (b.onclick = () => {
       if (!me) { location.hash = "#signin"; return; }
       modal(`<h2>Report this ${b.dataset.report}</h2><label>Reason<select id="rr"><option>Copied from another author</option><option>Spam or advertising</option><option>Harassment or hate</option><option>Sexual content involving minors</option><option>Other</option></select></label><label>Details (optional)<textarea id="rd" class="short" maxlength="2000"></textarea></label><div class="row gap"><button class="btn" id="rsend">Send report</button><button class="btn ghost" data-close>Cancel</button></div>`);
@@ -572,6 +620,10 @@
     box.querySelector(".aclose").onclick = () => { try { localStorage.setItem("salvo.announce.dismissed", id); } catch (e) {} box.hidden = true; };
   }
   announce();
+
+  // The landing pages' search box is a plain form that arrives here as /?q=words.
+  { const q = new URLSearchParams(location.search).get("q"); if (q != null) history.replaceState(null, "", location.pathname + "#search=" + encodeURIComponent(q)); }
+  $("search").addEventListener("submit", (e) => { e.preventDefault(); location.hash = "#search=" + encodeURIComponent($("q").value.trim()); });
 
   window.addEventListener("hashchange", (e) => { try { const from = new URL(e.oldURL).hash.slice(1); if (from && from !== "suggest") lastPage = from; } catch (err) {} render(); window.scrollTo(0, 0); });
   DB.onAuth(async (u) => { me = u && u.id ? u : null; follows = await DB.myFollows().catch(() => []); render(); });

@@ -38,6 +38,10 @@ insert into admins (user_id) select id from auth.users where email = 'you@exampl
 
 Once you've done that, a **Stats** link appears in the menu for you and nobody else. It shows accounts, readers, authors, people active this week, new sign-ups per day, and a list of accounts with their emails (from `admin_users()`, owner only).
 
+## Search, tags and authors
+
+The search box in every page's header finds stories by part of the title or author's name (`#search=words`). Tags on a story page, and the tag buttons on the home page, open every story with that tag (`#tag=Naval`). An author's name opens their stories (`#author-ID`). All three show only stories with at least one published chapter that haven't been taken down. Visitor counts record that a search happened, never the words.
+
 ## My books page
 
 `#mybooks` (in the menu once you're signed in) shows each author all their own stories with chapters, views, followers, ratings, reviews and comments, plus views and comments for each chapter. It only reads what's already recorded, and the database's row rules keep each author's views private to them.

@@ -7,7 +7,9 @@
 (function () {
   const ROUTE = /^#[a-z]+(-[0-9a-f-]+)?$/i;
   const onApp = () => location.pathname === "/" || location.pathname === "/index.html";
-  const route = () => (onApp() && ROUTE.test(location.hash) && location.hash !== "#home" ? location.hash : "");
+  // Searches, tags and author pages count as just "#search", "#tag" and "#author": what people look for is never sent.
+  const LOOKUP = /^#(search|tag|author)[=-]/;
+  const route = () => (onApp() && LOOKUP.test(location.hash) ? "#" + location.hash.match(LOOKUP)[1] : onApp() && ROUTE.test(location.hash) && location.hash !== "#home" ? location.hash : "");
   const cleanQuery = () => [...new URLSearchParams(location.search).keys()].every((k) => k === "ref" || /^utm_/.test(k));
   let last = null;
   window.goatcounter = {
