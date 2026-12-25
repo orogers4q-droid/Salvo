@@ -47,6 +47,7 @@ The search box in every page's header finds stories by part of the title or auth
 - **Featured story:** the owner's pick always wins: open a story and press **Feature on home page**. **Let Salvo choose** (on that story's page or the home page) clears the pick, and the top trending story leads instead. Stories labelled Adult content only lead if picked. The owner sees a line under the featured story saying which it is.
 - **Trending:** new followers, new ratings and reads from the last 7 days. Reads count for less and less as they grow, and only whole points are public, so authors' view numbers stay private. Needs `supabase/2026-12-25-trending.sql`; reads count from the day it's run.
 - **Most followed** (home page side panel): only the owner sees it.
+- **Follower counts** show to readers once a story has 50 (`MIN_FOLLOWERS` in `js/app.js`). The author and the owner always see them.
 - **Top rated:** stories with at least 3 ratings come first, and many good ratings beat a few perfect ones.
 
 ## My books page
